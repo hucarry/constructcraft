@@ -59,7 +59,7 @@ fn list(folders: &[PathBuf]) -> Vec<(PathBuf, Stamp)> {
         }
         let Ok(entries) = std::fs::read_dir(&dir) else { continue };
         let mut paths: Vec<(PathBuf, std::fs::Metadata)> =
-            entries.filter_map(|e| e.ok()).filter_map(|e| Some((e.path(), e.metadata().ok()?))).collect();
+            entries.filter_map(|e| e.ok()).filter_map(|e| Some((e.path(), std::fs::metadata(e.path()).ok()?))).collect();
         paths.sort_by(|a, b| a.0.cmp(&b.0));
         for (path, meta) in paths {
             let hidden = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));
