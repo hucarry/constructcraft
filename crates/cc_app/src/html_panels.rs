@@ -259,7 +259,10 @@ pub fn poll(ctx: &egui::Context, state: &mut AppState) {
         for _ in 0..32 {
             let event = state.plugins.html.bridge.as_ref().and_then(native::Bridge::receive);
             match event {
-                Some(native::ToApp::Message(message)) => dispatch(state, message),
+                Some(native::ToApp::Message(message)) => {
+                    dispatch(state, message);
+                    ctx.request_repaint();
+                }
                 Some(native::ToApp::Error(error)) => state.message = error,
                 None => break,
             }
