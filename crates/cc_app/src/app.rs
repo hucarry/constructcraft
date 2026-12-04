@@ -191,6 +191,11 @@ impl TabViewer for Tabs<'_> {
 
     fn ui(&mut self, ui: &mut Ui, tab: &mut ViewId) {
         let Some(category) = self.state.project().view(*tab).map(|v| v.category()) else { return };
+        if self.state.active_view == Some(*tab)
+            && matches!(category, ViewCategory::FloorPlan | ViewCategory::CeilingPlan | ViewCategory::ThreeD)
+        {
+            self.state.radial_menu.view = Some((*tab, ui.max_rect()));
+        }
         match category {
             ViewCategory::ThreeD => view3d::show(ui, self.state, *tab, self.render_state),
             ViewCategory::Schedule => schedule_ui::show(ui, self.state, *tab),
@@ -240,6 +245,9 @@ impl ConstructApp {
 
 /// The keyboard shortcuts of the app: Ctrl ones, plain keys and two-letter tool keys.
 pub(crate) fn shortcuts(ctx: &egui::Context, state: &mut AppState) {
+    if crate::radial_menu::keys(ctx, state) {
+        return;
+    }
     let cmd = |i: &mut egui::InputState, k| i.consume_key(Modifiers::COMMAND, k);
     let cmd_shift = |i: &mut egui::InputState, k| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, k);
     // The macro editor's text keeps Ctrl+Z and Ctrl+Y for its own undo.
@@ -433,6 +441,9 @@ impl eframe::App for ConstructApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         // Set again by the Select tool each frame the pointer is over a canvas.
         let armed = self.state.interaction.tab.armed.take();
+        if self.state.radial_menu.anchor.is_some() {
+            return;
+        }
         let sketch = self.state.sketch.as_ref().is_some_and(|s| s.typing());
         let detail = crate::detail_ui::typing(&self.state);
         let focused = ctx.memory(|m| m.focused().is_some());
@@ -527,6 +538,7 @@ impl ConstructApp {
             return;
         }
         let state = &mut self.state;
+        crate::radial_menu::show(&ctx, state);
         let bar = |fill, y| egui::Frame::new().fill(fill).inner_margin(egui::Margin::symmetric(10, y));
         let env = state.component_env.is_some();
         egui::Panel::top("ribbon").frame(bar(PALETTE.panel, 6).stroke(egui::Stroke::new(1.0, PALETTE.border))).show(
@@ -592,6 +604,7 @@ impl ConstructApp {
         }
         let render_state = frame.wgpu_render_state();
         let central = egui::Frame::new().fill(PALETTE.app_bg).inner_margin(egui::Margin::same(4));
+        self.state.radial_menu.view = None;
         egui::CentralPanel::no_frame().frame(central).show(ui, |ui| {
             if self.state.component_env.is_some() {
                 crate::component_env::central(ui, &mut self.state);

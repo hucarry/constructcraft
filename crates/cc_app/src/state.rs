@@ -46,6 +46,7 @@ pub enum PendingAction {
 
 #[derive(Default)]
 pub struct Dialogs {
+    pub service_points: crate::service_points::Panel,
     pub project_info: bool,
     pub units: bool,
     pub material_browser: crate::material_browser::Browser,
@@ -210,6 +211,7 @@ pub struct AppState {
     /// The material of the Paint tool.
     pub paint_material: String,
     pub active_view: Option<ViewId>,
+    pub radial_menu: crate::radial_menu::RadialMenu,
     pub view2d: HashMap<ViewId, View2DState>,
     pub view3d: HashMap<ViewId, View3DState>,
     /// Views the dock should open (or focus) this frame.
@@ -383,6 +385,7 @@ impl AppState {
             curtain: Default::default(),
             paint_material: String::new(),
             active_view: None,
+            radial_menu: Default::default(),
             view2d: HashMap::new(),
             view3d: HashMap::new(),
             open_requests: Vec::new(),

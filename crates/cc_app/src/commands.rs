@@ -305,6 +305,7 @@ pub enum UiCommand {
     PluginCommands,
     /// Open or close the Plugin console.
     PluginConsole,
+    ServicePoints,
     ToggleRibbon,
     CommandPalette,
 }
@@ -548,6 +549,7 @@ impl UiCommand {
             Plugins,
             PluginCommands,
             PluginConsole,
+            ServicePoints,
             ToggleRibbon,
             CommandPalette,
         ]);
@@ -760,6 +762,7 @@ impl UiCommand {
             MacroEditor => Icon::MacroEdit,
             VisualProgramming => Icon::Graph,
             Plugins | PluginCommands | PluginConsole => Icon::Plugin,
+            ServicePoints => Icon::Systems,
             ToggleRibbon => Icon::ChevronUp,
             CommandPalette => Icon::Search,
         }
@@ -1018,6 +1021,7 @@ impl UiCommand {
             Plugins => t!("action-plugins"),
             PluginCommands => t!("action-plugin-commands"),
             PluginConsole => t!("action-plugin-console"),
+            ServicePoints => t!("service-points-title"),
             ToggleRibbon if state.ribbon_collapsed => t!("action-ribbon-expand"),
             ToggleRibbon => t!("action-ribbon-collapse"),
             CommandPalette => t!("action-command-palette"),
@@ -1273,6 +1277,7 @@ impl UiCommand {
             Plugins => t!("cmd-desc-plugins"),
             PluginCommands => t!("cmd-desc-plugin-commands"),
             PluginConsole => t!("cmd-desc-plugin-console"),
+            ServicePoints => t!("service-points-description"),
             ToggleRibbon => t!("cmd-desc-toggle-ribbon"),
             CommandPalette => t!("cmd-desc-command-palette"),
         }
@@ -1919,6 +1924,7 @@ impl UiCommand {
             VisualProgramming => state.graph.open,
             MacroEditor => state.macro_editor.open,
             PluginConsole => state.plugins.console.open,
+            ServicePoints => state.dialogs.service_points.open,
             ToggleRibbon => state.ribbon_collapsed,
             _ => false,
         }
@@ -2585,6 +2591,10 @@ pub fn run(state: &mut AppState, ctx: &egui::Context, command: UiCommand) {
         // A menu in the ribbon; from the palette, the Plugins window.
         PluginCommands => crate::plugins_ui::open(state),
         PluginConsole => crate::plugin_console::toggle(state),
+        ServicePoints => {
+            state.ribbon_peek = false;
+            state.dialogs.service_points.open = true;
+        }
         ToggleRibbon => state.ribbon_collapsed = !state.ribbon_collapsed,
         CommandPalette => crate::palette::toggle(state),
     }

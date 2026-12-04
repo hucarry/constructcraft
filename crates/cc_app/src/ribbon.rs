@@ -1013,14 +1013,7 @@ pub fn ribbon(ui: &mut Ui, state: &mut AppState) {
         (RibbonTab::Insert, t!("ribbon-insert")),
         (RibbonTab::Manage, t!("ribbon-manage")),
     ];
-    // The Plugins tab, while a loaded plugin has buttons.
-    if state.plugins.buttons.is_empty() {
-        if state.ribbon_tab == RibbonTab::Plugins {
-            state.ribbon_tab = RibbonTab::Manage;
-        }
-    } else {
-        tabs.push((RibbonTab::Plugins, t!("ribbon-plugins")));
-    }
+    tabs.push((RibbonTab::Plugins, t!("ribbon-plugins")));
     // Modify last: the selection's edits, where the ribbon goes when something is selected.
     tabs.push((RibbonTab::Modify, modify_title(state)));
     let text_widths: Vec<f32> = tabs
@@ -1714,9 +1707,7 @@ fn plugin_menu(ui: &mut Ui, state: &mut AppState) {
     });
 }
 
-/// The Plugins tab: the loaded plugins' buttons, one group per plugin and
-/// panel (in load order, then the manifest's), drawn as the built-in ones;
-/// each opens its command's form.
+/// The Plugins tab: loaded plugin buttons in manifest groups, then the service points panel.
 fn plugins_tab(ui: &mut Ui, state: &mut AppState) {
     let buttons = state.plugins.buttons.clone();
     let mut groups: Vec<(&str, &str, Vec<&RibbonButton>)> = Vec::new();
@@ -1743,6 +1734,7 @@ fn plugins_tab(ui: &mut Ui, state: &mut AppState) {
             }
         });
     }
+    group(ui, t!("ribbon-mep"), |ui| command_button(ui, state, UiCommand::ServicePoints));
 }
 
 fn plugin_big(ui: &mut Ui, state: &mut AppState, b: &RibbonButton) {

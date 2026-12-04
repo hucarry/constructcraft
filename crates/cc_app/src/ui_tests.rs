@@ -3596,26 +3596,13 @@ fn wide_ribbon_harness(state: AppState) -> Harness<'static, AppState> {
     })
 }
 
-/// The Plugins tab is there only while a loaded plugin has buttons (a tab
-/// left picked falls back to Manage); its buttons carry the plugin's text
-/// in the language, follow a change of language, and open their form.
+/// Loaded plugin buttons carry the plugin's text in the language,
+/// follow a change of language, and open their form.
 #[test]
 fn the_plugins_tab_shows_the_plugins_buttons() {
-    let plugins_label = t!("ribbon-plugins");
-    let count = |h: &Harness<'static, AppState>| h.query_all_by_label(&plugins_label).count();
-    let mut state = sample_state();
+    let mut state = state_with_plugins(quick_rooms_folder("tab"));
     state.ribbon_tab = RibbonTab::Plugins;
     let mut harness = wide_ribbon_harness(state);
-    harness.run();
-    assert_eq!(harness.state().ribbon_tab, RibbonTab::Manage, "no plugin buttons: back to Manage");
-    let without = count(&harness);
-    let mut state = state_with_plugins(quick_rooms_folder("tab"));
-    state.ribbon_tab = RibbonTab::Manage;
-    let mut harness = wide_ribbon_harness(state);
-    harness.run();
-    assert_eq!(count(&harness), without + 1, "the Plugins tab is shown");
-    harness.state_mut().ribbon_tab = RibbonTab::Plugins;
-    harness.run();
     assert!(harness.query_by_label("Salas rápidas").is_some(), "the panel, named in the language");
     assert!(harness.query_by_role_and_label(Role::Button, "Totais de paredes").is_some());
     harness.get_by_role_and_label(Role::Button, "Sala retangular").click();
@@ -3630,6 +3617,71 @@ fn the_plugins_tab_shows_the_plugins_buttons() {
     assert_eq!(labels, ["Rectangular room", "Wall totals"]);
     assert_eq!(harness.state().plugins.command_title("quick_rooms__wall_totals"), Some("Wall totals"));
     crate::actions::set_language(harness.state_mut(), crate::i18n::Language::PtBr);
+}
+
+#[test]
+fn service_points_opens_from_plugins_and_switches_between_services() {
+    let mut harness = wide_ribbon_harness(sample_state());
+    let revision = harness.state().session.doc.revision();
+    harness.get_by_label(&t!("ribbon-plugins")).click();
+    harness.run();
+    assert_eq!(harness.state().ribbon_tab, RibbonTab::Plugins);
+    harness.get_by_role_and_label(Role::Button, &t!("service-points-title")).click();
+    harness.run();
+    assert!(harness.state().dialogs.service_points.open);
+
+    harness.get_by_role_and_label(Role::CheckBox, &t!("system-cold-water")).click();
+    harness.run();
+    let valve = t!("service-points-cold-valve");
+    assert!(harness.get_by_role_and_label(Role::CheckBox, &valve).accesskit_node().is_disabled());
+
+    harness.get_by_label(&t!("service-points-power")).click();
+    harness.run();
+    assert!(harness.query_by_role_and_label(Role::CheckBox, &t!("device-outlet")).is_some());
+    assert!(harness.query_by_role_and_label(Role::CheckBox, &valve).is_none());
+
+    harness.get_by_label(&t!("service-points-water")).click();
+    harness.run();
+    assert!(harness.get_by_role_and_label(Role::CheckBox, &valve).accesskit_node().is_disabled());
+    harness.get_by_role_and_label(Role::Button, "Close window").click();
+    harness.run();
+    assert!(!harness.state().dialogs.service_points.open);
+    assert_eq!(harness.state().session.doc.revision(), revision);
+}
+
+#[test]
+fn each_service_points_footer_button_opens_its_own_preview() {
+    let mut state = sample_state();
+    state.ribbon_tab = RibbonTab::Plugins;
+    let mut harness = wide_ribbon_harness(state);
+    let revision = harness.state().session.doc.revision();
+    harness.get_by_role_and_label(Role::Button, &t!("service-points-title")).click();
+    harness.run();
+
+    for (button, label) in [
+        (t!("service-points-adjust"), t!("comp-field-x")),
+        (t!("service-points-connect"), t!("prop-start")),
+        (t!("service-points-path"), t!("opt-offset")),
+        (t!("service-points-spec"), t!("prop-diameter")),
+        (t!("service-points-materials"), t!("col-quantity")),
+    ] {
+        harness.get_by_role_and_label(Role::Button, &button).click();
+        harness.run();
+        assert!(harness.query_by_label(&t!("service-points-preview")).is_some(), "preview for {button}");
+        assert!(harness.query_by_role_and_label(Role::Label, &label).is_some(), "field in {button}");
+    }
+    harness
+        .query_all_by_role_and_label(Role::Button, &t!("action-close"))
+        .max_by(|a, b| a.rect().center().y.total_cmp(&b.rect().center().y))
+        .expect("the preview's footer close button below the ribbon")
+        .click();
+    harness.run();
+    assert!(harness.query_by_label(&t!("service-points-preview")).is_none());
+    assert!(harness.state().dialogs.service_points.open);
+    harness.get_by_role_and_label(Role::Button, &t!("service-points-adjust")).click();
+    harness.run();
+    assert!(harness.query_by_label(&t!("comp-field-x")).is_some());
+    assert_eq!(harness.state().session.doc.revision(), revision);
 }
 
 /// A plugins folder with `sel_tools`, whose small button needs walls selected.
@@ -3787,16 +3839,60 @@ fn pick_harness_at(state: AppState, origin: glam::DVec2) -> Harness<'static, App
         state.sync();
         state.hint.begin_frame();
         crate::app::shortcuts(ui.ctx(), state);
+        crate::radial_menu::show(ui.ctx(), state);
         let (resp, painter) = ui.allocate_painter(ui.available_size(), egui::Sense::click_and_drag());
         let xf = crate::paint::Xf { screen: resp.rect.center(), origin, scale: PICK_SCALE };
         if let Some(view) = state.active_view.and_then(|v| state.project().view(v).cloned())
             && let Some(drawing) = state.drawing(view.id)
         {
+            state.radial_menu.view = Some((view.id, resp.rect));
             crate::tools::handle(ui, &resp, &painter, state, &view, &xf, &drawing);
         }
         crate::dialogs::show(ui.ctx(), state);
         state.hint.end_frame();
     })
+}
+
+#[test]
+fn radial_menu_starts_the_native_wall_tool_and_keeps_its_first_point() {
+    use crate::commands::UiCommand;
+    use crate::tools::Tool;
+    use cc_core::Category;
+
+    let mut state = sample_state();
+    state.active_view = state.project().views.values().find(|view| view.is_plan()).map(|view| view.id);
+    let label = UiCommand::Place(Category::Wall).label(&state);
+    let count = wall_count(&state);
+    let mut harness = pick_harness(state);
+    let anchor = harness.state().radial_menu.view.unwrap().1.center();
+    harness.input_mut().events.push(egui::Event::PointerMoved(anchor));
+    harness.run();
+    harness.key_press(egui::Key::F4);
+    harness.run();
+    assert!(harness.state().radial_menu.anchor.is_some());
+    harness.get_by_role_and_label(Role::Button, &label).click();
+    harness.run();
+    assert!(matches!(harness.state().tool, Tool::Wall { .. }));
+    assert!(harness.state().radial_menu.anchor.is_none());
+
+    click_plan(&mut harness, [34.0, 2.0]);
+    harness.key_press(egui::Key::F4);
+    harness.run();
+    assert!(harness.state().radial_menu.anchor.is_some());
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert!(harness.state().radial_menu.anchor.is_none());
+    assert!(matches!(harness.state().tool, Tool::Wall { .. }));
+
+    harness.key_press(egui::Key::F4);
+    harness.run();
+    assert!(harness.state().radial_menu.anchor.is_some());
+    click_plan(&mut harness, [20.0, 2.0]);
+    assert!(harness.state().radial_menu.anchor.is_none());
+    assert_eq!(wall_count(harness.state()), count, "a backdrop click does not reach the wall tool");
+
+    click_plan(&mut harness, [39.0, 2.0]);
+    assert_eq!(wall_count(harness.state()), count + 1);
 }
 
 /// A click at the plan point `p` of the pick harness.
