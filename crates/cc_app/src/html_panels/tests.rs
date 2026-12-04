@@ -122,6 +122,12 @@ fn html_panels_keep_model_changes_transactional() {
 #[ignore = "requires a Windows desktop and the WebView2 runtime"]
 fn html_panels_native_webview_smoke() {
     use std::time::{Duration, Instant};
+    use winit::platform::windows::EventLoopBuilderExtWindows;
+    let editor_events = winit::event_loop::EventLoop::builder().with_any_thread(true).build().unwrap();
+    // Register the same window class used by eframe before opening a Tao panel.
+    // Sharing the default class would dispatch Tao events through winit's callback.
+    #[allow(deprecated)]
+    let _editor = editor_events.create_window(winit::window::Window::default_attributes().with_visible(false)).unwrap();
     let mut state = state();
     let root = std::env::temp_dir().join(format!("cc-html-native-{}", std::process::id()));
     std::fs::create_dir_all(root.join("ui")).unwrap();

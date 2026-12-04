@@ -6,7 +6,10 @@ use std::time::Duration;
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget},
-    platform::{run_return::EventLoopExtRunReturn, windows::EventLoopBuilderExtWindows},
+    platform::{
+        run_return::EventLoopExtRunReturn,
+        windows::{EventLoopBuilderExtWindows, WindowBuilderExtWindows},
+    },
     window::{Window, WindowBuilder},
 };
 use wry::{WebContext, WebView, WebViewBuilder, http};
@@ -195,6 +198,7 @@ fn create(
     ctx: egui::Context,
 ) -> Result<OpenPanel, String> {
     let window = WindowBuilder::new()
+        .with_window_classname("ConstructCraft HTML Panel")
         .with_title(&spec.panel.title)
         .with_inner_size(tao::dpi::LogicalSize::new(spec.panel.width, spec.panel.height))
         .with_min_inner_size(tao::dpi::LogicalSize::new(240, 180))
