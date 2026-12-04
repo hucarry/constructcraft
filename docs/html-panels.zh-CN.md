@@ -1,5 +1,7 @@
 # ConstructCraft HTML 插件面板
 
+本定制版也提供 Ribbon 插件 API 1。可通过 `ribbon.toml` 创建独立选项卡、分组、堆叠、下拉和分裂按钮，再打开本文的 HTML 窗口。源码文档见 `docs/ribbon-plugins.zh-CN.md`，发行包内见 `Ribbon插件开发.md`。示例插件 `ribbon_tools` 提供实际建墙命令。
+
 本定制版在 Windows 上提供 HTML 面板 API 1。面板由 ConstructCraft 进程内的 Wry/WebView2 创建。使用时需要 Microsoft Edge WebView2 Runtime，开发每个插件只需分发 HTML、CSS、JavaScript、Lua 和 TOML 文件。
 
 ## 使用水电点位示例

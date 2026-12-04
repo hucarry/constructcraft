@@ -10,6 +10,7 @@ use crate::theme::{self, PALETTE};
 use crate::tools::{DimensionMode, Run, Tool};
 use cc_core::{Category, ViewCategory};
 use cc_plugins::ButtonSize;
+pub(crate) mod plugins;
 use cc_views::format;
 use egui::{Align, Button, DragValue, Layout, Response, RichText, Sense, Stroke, StrokeKind, Ui, vec2};
 
@@ -1014,49 +1015,70 @@ pub fn ribbon(ui: &mut Ui, state: &mut AppState) {
         (RibbonTab::Manage, t!("ribbon-manage")),
     ];
     // The Plugins tab, while a loaded plugin has buttons.
+    let custom_tabs = plugins::visible_tabs(state);
     if state.plugins.buttons.is_empty() {
-        if state.ribbon_tab == RibbonTab::Plugins {
+        if state.ribbon_tab == RibbonTab::Plugins && state.plugins.ribbon.active.is_none() {
             state.ribbon_tab = RibbonTab::Manage;
         }
     } else {
         tabs.push((RibbonTab::Plugins, t!("ribbon-plugins")));
     }
+    let mut tabs: Vec<_> = tabs.into_iter().map(|(tab, label)| (tab, label, None)).collect();
+    tabs.extend(custom_tabs.into_iter().map(|(id, label)| (RibbonTab::Plugins, label, Some(id))));
     // Modify last: the selection's edits, where the ribbon goes when something is selected.
-    tabs.push((RibbonTab::Modify, modify_title(state)));
+    tabs.push((RibbonTab::Modify, modify_title(state), None));
     let text_widths: Vec<f32> = tabs
         .iter()
-        .map(|(_, label)| ui.painter().layout_no_wrap(label.clone(), tab_font(true), PALETTE.text).size().x)
+        .map(|(_, label, _)| ui.painter().layout_no_wrap(label.clone(), tab_font(true), PALETTE.text).size().x)
         .collect();
     let pad = tab_padding(&text_widths, full_width - 40.0);
     let collapsed = state.ribbon_collapsed;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
-        for ((tab, label), text_w) in tabs.into_iter().zip(text_widths) {
-            let width = text_w + pad;
-            let active = state.ribbon_tab == tab && (!collapsed || state.ribbon_peek);
-            let contextual = tab == RibbonTab::Modify && (!state.selection.is_empty() || places(&state.tool) || sketch);
-            // While a sketch is open only its tab answers: finish or cancel it first.
-            let waits = sketch && tab != RibbonTab::Modify;
-            let r = ui.add_enabled_ui(!waits, |ui| tab_title(ui, &label, active, contextual, width)).inner;
-            let r = if waits { r.on_disabled_hover_text(t!("sketch-finish-first")) } else { r };
-            // A double click collapses or expands; a click on a collapsed
-            // ribbon shows that tab's panel over the views, or hides it again.
-            if r.double_clicked() {
-                state.ribbon_collapsed = !state.ribbon_collapsed;
-                state.ribbon_peek = false;
-            } else if r.clicked() {
-                if tab == RibbonTab::File {
-                    // File is a page over the window, not a row of buttons.
-                    if state.ribbon_tab != RibbonTab::File {
-                        crate::backstage::opened(ui.ctx(), state.ribbon_tab);
+        egui::ScrollArea::horizontal()
+            .id_salt("ribbon-tab-titles")
+            .max_width((full_width - 68.0).max(0.0))
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    for ((tab, label, custom), text_w) in tabs.into_iter().zip(text_widths) {
+                        let width = text_w + pad;
+                        let same = state.ribbon_tab == tab
+                            && (tab != RibbonTab::Plugins || state.plugins.ribbon.active == custom);
+                        let active = same && (!collapsed || state.ribbon_peek);
+                        let contextual =
+                            tab == RibbonTab::Modify && (!state.selection.is_empty() || places(&state.tool) || sketch);
+                        // While a sketch is open only its tab answers: finish or cancel it first.
+                        let waits = sketch && tab != RibbonTab::Modify;
+                        let r = ui
+                            .push_id((tab as u8, &custom), |ui| {
+                                ui.add_enabled_ui(!waits, |ui| tab_title(ui, &label, active, contextual, width)).inner
+                            })
+                            .inner;
+                        let r = if waits { r.on_disabled_hover_text(t!("sketch-finish-first")) } else { r };
+                        // A double click collapses or expands; a click on a collapsed
+                        // ribbon shows that tab's panel over the views, or hides it again.
+                        if r.double_clicked() {
+                            state.ribbon_collapsed = !state.ribbon_collapsed;
+                            state.ribbon_peek = false;
+                        } else if r.clicked() {
+                            if tab == RibbonTab::File {
+                                // File is a page over the window, not a row of buttons.
+                                if state.ribbon_tab != RibbonTab::File {
+                                    crate::backstage::opened(ui.ctx(), state.ribbon_tab);
+                                }
+                                state.ribbon_peek = false;
+                            } else if collapsed {
+                                state.ribbon_peek = !(state.ribbon_peek && same);
+                            }
+                            if tab != RibbonTab::File {
+                                state.plugins.ribbon.active = custom;
+                            }
+                            state.ribbon_tab = tab;
+                        }
                     }
-                    state.ribbon_peek = false;
-                } else if collapsed {
-                    state.ribbon_peek = !(state.ribbon_peek && state.ribbon_tab == tab);
-                }
-                state.ribbon_tab = tab;
-            }
-        }
+                });
+            });
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             command_icon(ui, state, UiCommand::CommandPalette);
             let command = UiCommand::ToggleRibbon;
@@ -1143,7 +1165,11 @@ struct RowExtent {
 /// A row too wide is first compacted (see [`Compaction`]), and scrolls only
 /// once every group is a menu.
 fn tab_row(ui: &mut Ui, state: &mut AppState, available: f32) {
-    let id = egui::Id::new(("ribbon-row", state.ribbon_tab as u8));
+    let id = egui::Id::new((
+        "ribbon-row",
+        state.ribbon_tab as u8,
+        (state.ribbon_tab == RibbonTab::Plugins).then_some(&state.plugins.ribbon.active),
+    ));
     let compaction_id = id.with("compaction");
     let mut compaction: Compaction = ui.ctx().data(|d| d.get_temp(compaction_id)).unwrap_or_default();
     compaction.frame().set(ui.ctx());
@@ -1179,7 +1205,11 @@ fn tab_row(ui: &mut Ui, state: &mut AppState, available: f32) {
                     RibbonTab::Annotate => annotate_tab(ui, state),
                     RibbonTab::View => view_tab(ui, state),
                     RibbonTab::Manage => manage_tab(ui, state),
-                    RibbonTab::Plugins => plugins_tab(ui, state),
+                    RibbonTab::Plugins => {
+                        if !plugins::show(ui, state) {
+                            plugins_tab(ui, state);
+                        }
+                    }
                 }
             });
         });

@@ -1,0 +1,12 @@
+id = "ribbon_tools"
+name = "%name%"
+version = "0.1.0"
+api = 2
+main = "main.lua"
+description = "%description%"
+
+# The ordinary button is also available in hosts without Ribbon API 1.
+[[buttons]]
+command = "wall"
+label = "%wall%"
+panel = "%name%"

@@ -136,6 +136,7 @@ enum ToolTest {
 /// Plugins state of the app (kept when the document changes).
 #[derive(Debug, Default)]
 pub struct Plugins {
+    pub ribbon: crate::ribbon::plugins::Runtime,
     pub html: crate::html_panels::Runtime,
     /// The Plugins window is open.
     pub open: bool,
@@ -399,6 +400,7 @@ pub fn load(state: &mut AppState) {
     state.plugins.titles = titles;
     state.plugins.settings = None;
     crate::html_panels::reload(state);
+    crate::ribbon::plugins::reload(state);
     state.plugins.loaded_from = Some(sources(state));
 }
 

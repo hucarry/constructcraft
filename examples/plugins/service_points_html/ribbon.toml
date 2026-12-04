@@ -1,0 +1,38 @@
+version = 1
+
+[[tabs]]
+id = "services"
+label = "水电工具"
+order = 30
+
+[[tabs.panels]]
+id = "points"
+label = "点位管理"
+
+[[tabs.panels.items]]
+id = "open"
+label = "水电点位"
+command = "open"
+tooltip = "打开水电点位 HTML 面板"
+
+[[tabs.panels.items]]
+id = "editing"
+kind = "stack"
+items = [
+  { id = "adjust", label = "点位调整", command = "adjust" },
+  { id = "connect", label = "链接线路", command = "connect" },
+  { id = "path", label = "路径调整", command = "path" },
+]
+
+[[tabs.panels]]
+id = "materials"
+label = "规格与材料"
+
+[[tabs.panels.items]]
+id = "settings"
+kind = "pulldown"
+label = "管线配置"
+items = [
+  { id = "spec", label = "管线规格", command = "spec" },
+  { id = "materials", label = "材料表", command = "materials" },
+]

@@ -43,6 +43,8 @@ try {
     if ($Build) {
         & (Join-Path $PSScriptRoot 'build-html-panels.ps1')
         if ($LASTEXITCODE -ne 0) { throw 'Upgrade build failed.' }
+    } else {
+        & (Join-Path $PSScriptRoot 'test-plugin-ui.ps1')
     }
     Write-Output "Upgrade prepared on $upgrade. After validation, switch to custom/html-panels and merge --ff-only $upgrade."
 } finally {
