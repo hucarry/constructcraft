@@ -815,6 +815,7 @@ dependencies = [
  "toml",
  "ureq",
  "wgpu",
+ "winit",
  "winresource",
  "wry",
 ]
