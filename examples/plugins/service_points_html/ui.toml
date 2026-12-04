@@ -1,0 +1,43 @@
+version = 1
+
+[[panels]]
+command = "open"
+title = "水电点位"
+entry = "ui/index.html"
+width = 420
+height = 780
+
+[[panels]]
+command = "adjust"
+title = "点位调整"
+entry = "ui/adjust.html"
+width = 420
+height = 440
+
+[[panels]]
+command = "connect"
+title = "链接线路"
+entry = "ui/connect.html"
+width = 420
+height = 440
+
+[[panels]]
+command = "path"
+title = "路径调整"
+entry = "ui/path.html"
+width = 420
+height = 440
+
+[[panels]]
+command = "spec"
+title = "管线规格"
+entry = "ui/spec.html"
+width = 420
+height = 440
+
+[[panels]]
+command = "materials"
+title = "材料表"
+entry = "ui/materials.html"
+width = 500
+height = 440

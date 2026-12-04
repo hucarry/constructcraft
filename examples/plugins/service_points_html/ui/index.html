@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>水电点位</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <nav class="tabs" aria-label="系统类型">
+    <button data-tab="power">强电</button>
+    <button data-tab="low">弱电</button>
+    <button data-tab="water" class="active">给水</button>
+  </nav>
+  <main class="main">
+    <label class="route card"><strong>走线方式</strong><select id="route"><option>地面走线</option><option>顶面走线</option><option>墙面走线</option></select></label>
+    <div id="groups"></div>
+    <details class="connection">
+      <summary>面板通信</summary>
+      <div class="connection-controls"><input id="message" value="你好，ConstructCraft"><button id="send">测试 Lua</button></div>
+      <output id="response" aria-live="polite"></output>
+    </details>
+  </main>
+  <footer class="tools">
+    <button data-panel="adjust"><span>↔</span>点位调整</button>
+    <button data-panel="connect"><span>⌁</span>链接线路</button>
+    <button data-panel="path"><span>╱</span>路径调整</button>
+    <button data-panel="spec"><span>◎</span>管线规格</button>
+    <button data-panel="materials"><span>▤</span>材料表</button>
+  </footer>
+</body>
+</html>

@@ -37,6 +37,7 @@ mod graphics_dialog;
 mod grid_frame_ui;
 mod group_ui;
 mod home;
+mod html_panels;
 mod i18n;
 mod icons;
 mod interior_ui;

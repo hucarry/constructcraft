@@ -1,0 +1,12 @@
+id = "service_points_html"
+name = "水电点位 · HTML"
+version = "0.1.0"
+api = 2
+description = "可编辑 HTML 的水电点位面板"
+main = "main.lua"
+
+[[buttons]]
+command = "open"
+label = "水电点位"
+panel = "HTML 面板"
+

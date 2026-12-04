@@ -41,6 +41,9 @@ pub fn cancel(state: &mut AppState) {
 fn finish(state: &mut AppState, result: cc_engine::Result<serde_json::Value>) {
     let printed = state.session.take_extension_messages();
     crate::plugin_console::record(state, &printed);
+    if state.plugins.html.complete_pending(&result) {
+        return;
+    }
     let waiting = state.dialogs.plugin_form.as_ref().is_some_and(crate::plugin_form::PluginForm::is_waiting);
     if waiting {
         crate::plugin_form::job_ended(state, result, printed);

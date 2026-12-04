@@ -801,6 +801,9 @@ fn choices(state: &mut AppState, kind: &Kind) -> Vec<(Value, String)> {
 /// parameters runs at once, the dialog showing only what it printed or
 /// returned (or its error).
 pub fn open(state: &mut AppState, command: &str) {
+    if crate::html_panels::open(state, command) {
+        return;
+    }
     open_prefilled(state, command, Map::new());
 }
 

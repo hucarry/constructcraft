@@ -318,6 +318,10 @@ impl Updates {
 
     /// Update Now: install `release` here (or show how), in the update dialog.
     pub fn update_now(&mut self, ctx: &egui::Context, release: &Release) {
+        if cfg!(feature = "html-panels") {
+            ctx.open_url(egui::OpenUrl::new_tab(&release.url));
+            return;
+        }
         self.available = None;
         self.report = None;
         self.install = Some(match plan(release) {

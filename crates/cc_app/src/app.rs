@@ -489,6 +489,7 @@ impl ConstructApp {
         crate::preferences::sync_look(&ctx, &mut self.state.prefs, &mut self.look);
         crate::theme::sync(&ctx);
         self.state.sync();
+        crate::html_panels::poll(&ctx, &mut self.state);
         self.recovery.set_interval(self.state.prefs.autosave_interval());
         self.recovery.tick(&self.state);
         self.state.updates.poll();

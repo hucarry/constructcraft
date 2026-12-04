@@ -471,6 +471,7 @@ impl AppState {
     }
 
     fn replace_document_with(&mut self, doc: Document, opened: bool) {
+        self.plugins.html.close_all();
         let message = std::mem::take(&mut self.message);
         // Kept, as the tools' other sizes are reset to the metric defaults
         // (`follow_system` then sets them for the new project).
