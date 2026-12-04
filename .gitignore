@@ -1,4 +1,5 @@
 /target
+/dist/
 *.ccad.bak
 __pycache__/
 

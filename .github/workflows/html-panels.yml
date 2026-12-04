@@ -1,0 +1,22 @@
+name: HTML panels Windows build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - run: cargo install cargo-nextest --locked
+      - name: Build and test
+        shell: pwsh
+        run: ./scripts/build-html-panels.ps1 -OutputDirectory "$env:RUNNER_TEMP/html-panels"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ConstructCraft-html-panels-windows
+          path: ${{ runner.temp }}/html-panels
