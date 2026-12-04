@@ -27,7 +27,18 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the upgrade branch.' }
     git merge --no-edit --no-ff $Version
     if ($LASTEXITCODE -ne 0) {
-        throw "Resolve the merge conflicts on $upgrade, then build and test. The working version is kept on custom/html-panels and $backup."
+        $conflicts = @(git diff --name-only --diff-filter=U)
+        if ($conflicts.Count -eq 1 -and $conflicts[0] -eq 'Cargo.lock') {
+            git checkout --ours -- Cargo.lock
+            if ($LASTEXITCODE -ne 0) { throw 'Could not prepare the dependency lock file.' }
+            cargo update --workspace
+            if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution needs attention on the upgrade branch.' }
+            git add Cargo.lock
+            git commit -s --no-edit
+            if ($LASTEXITCODE -ne 0) { throw 'Could not finish the dependency merge.' }
+        } else {
+            throw "Resolve the merge conflicts on $upgrade, then build and test. The working version is kept on custom/html-panels and $backup."
+        }
     }
     if ($Build) {
         & (Join-Path $PSScriptRoot 'build-html-panels.ps1')

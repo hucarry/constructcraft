@@ -78,7 +78,7 @@ git tag --list 'v*' --sort=-version:refname
 .\scripts\update-html-panels.ps1 -Version vX.Y.Z -Build
 ```
 
-有冲突时脚本会停止，由 Git 保留冲突内容。解决冲突后执行 git add 和 git commit，再运行 build-html-panels.ps1。验收后切回 custom/html-panels，用 git merge --ff-only 升级分支名完成更新。失败时可以 git merge --abort，再切回 custom/html-panels。Git rerere 已启用，会记住过去的冲突解决方式供以后复用。
+只有 Cargo.lock 冲突时，脚本用当前锁文件和合并后的 Cargo.toml 重新解析工作区依赖。其他源码冲突由 Git 保留，脚本会停止。解决后执行 git add 和 git commit，再运行 build-html-panels.ps1。验收后切回 custom/html-panels，用 git merge --ff-only 升级分支名完成更新。失败时可以 git merge --abort，再切回 custom/html-panels。Git rerere 已启用，会记住过去的冲突解决方式供以后复用。
 
 Windows 构建需要 Rust、Visual Studio C++ 工具链及 cargo-nextest。
 

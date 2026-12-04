@@ -1,6 +1,6 @@
 //! Plugin developer mode (Preferences): every second the plugins folder and
 //! the development folder are listed (the size and modification time of
-//! their Lua, manifest and HTML panel assets, at most [`MAX_FILES`] files
+//! their `*.lua`, `*.toml` and `*.svg` files, at most [`MAX_FILES`] files
 //! [`MAX_DEPTH`] folders deep, hidden folders left out), and the plugins
 //! load again when the listing changed, unless a plugin command is running
 //! (then as soon as it ended). The listing is a plain read of the folders'
@@ -18,7 +18,7 @@ pub const INTERVAL: Duration = Duration::from_secs(1);
 pub const MAX_FILES: usize = 2000;
 pub const MAX_DEPTH: usize = 6;
 /// The files whose changes count.
-const EXTENSIONS: [&str; 9] = ["lua", "toml", "svg", "html", "css", "js", "json", "png", "webp"];
+const EXTENSIONS: [&str; 3] = ["lua", "toml", "svg"];
 
 /// A file's size and modification time.
 pub type Stamp = (u64, Option<SystemTime>);
@@ -28,7 +28,11 @@ pub type Snapshot = BTreeMap<PathBuf, Stamp>;
 
 /// Whether a file at `path` is watched (by its extension).
 pub fn watched(path: &Path) -> bool {
-    path.extension().and_then(|e| e.to_str()).is_some_and(|e| EXTENSIONS.iter().any(|x| e.eq_ignore_ascii_case(x)))
+    crate::html_panels::watched(path)
+        || path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| EXTENSIONS.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
 
 /// The snapshot of a listing: the watched files, at most [`MAX_FILES`].
@@ -138,10 +142,10 @@ mod tests {
             (PathBuf::from("p/main.lua"), (200, at(1))),
             (PathBuf::from("p/icons/a.svg"), (50, at(1))),
             (PathBuf::from("p/notes.txt"), (5, at(1))),
-            (PathBuf::from("p/ui/config.json"), (5, at(1))),
+            (PathBuf::from("p/.settings/p.json"), (5, at(1))),
         ];
         let first = snapshot(base.clone());
-        assert_eq!(first.len(), 4, "code, configuration and panel assets");
+        assert_eq!(first.len(), 3, "only .lua, .toml and .svg");
         assert!(!changed(None, &first), "the first listing is no change");
         assert!(!changed(Some(&first), &snapshot(base.clone())), "the same");
         let edit = |i: usize, stamp: Stamp| {

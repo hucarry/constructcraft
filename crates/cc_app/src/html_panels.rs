@@ -17,6 +17,17 @@ use std::path::{Path, PathBuf};
 
 const MAX_MESSAGE: usize = 256 * 1024;
 
+pub fn watched(path: &Path) -> bool {
+    if path.components().any(|part| part.as_os_str().to_string_lossy().starts_with('.')) {
+        return false;
+    }
+    path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| {
+        ["html", "css", "js", "json", "png", "jpg", "jpeg", "webp", "woff2"]
+            .iter()
+            .any(|known| ext.eq_ignore_ascii_case(known))
+    })
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Declaration {
