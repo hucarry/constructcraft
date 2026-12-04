@@ -5,13 +5,23 @@ const definitions = {
   power: [["电源插座", "电源点位", ["普通插座", "专用插座"]], ["照明", "照明点位", ["开关", "灯具"]]],
   low: [["综合布线", "信息点位", ["信息插座", "电话插座"]], ["电视", "电视点位", ["电视插座", "信息插座"]]]
 };
-let state;
-try { state = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch { state = {}; }
-if (!definitions[state.tab]) state.tab = "water";
+let saved;
+try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch { saved = null; }
+const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const state = { tab: record(saved) && Object.hasOwn(definitions, saved.tab) ? saved.tab : "water" };
+const boolean = value => typeof value === "boolean" ? value : true;
 for (const tab of Object.keys(definitions)) {
-  if (!state[tab]) state[tab] = { route: 0, enabled: [true, true], rows: [[true, true], [true, true]] };
+  const values = record(saved) && record(saved[tab]) ? saved[tab] : {};
+  state[tab] = {
+    route: Number.isInteger(values.route) && values.route >= 0 && values.route <= 2 ? values.route : 0,
+    enabled: [0, 1].map(index => boolean(values.enabled?.[index])),
+    rows: [0, 1].map(index => [0, 1].map(row => boolean(values.rows?.[index]?.[row])))
+  };
 }
-const save = () => localStorage.setItem(storageKey, JSON.stringify(state));
+const save = () => {
+  try { localStorage.setItem(storageKey, JSON.stringify(state)); }
+  catch { showError(new Error("设置暂时无法保存，当前窗口仍可使用。")); }
+};
 const switchHtml = (name, checked, disabled = false) =>
   `<label class="switch"><input type="checkbox" aria-label="${name}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}><span></span></label>`;
 function render() {

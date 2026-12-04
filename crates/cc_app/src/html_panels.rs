@@ -35,7 +35,7 @@ struct Declaration {
     panels: Vec<Panel>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 struct Panel {
     command: String,
@@ -60,6 +60,7 @@ struct Spec {
     plugin: String,
     root: PathBuf,
     panel: Panel,
+    epoch: u64,
 }
 
 impl Spec {
@@ -102,7 +103,7 @@ fn declarations(root: &Path, plugin: &str, commands: &[(String, String)]) -> Res
         if entry.extension().and_then(|x| x.to_str()) != Some("html") {
             return Err(format!("{} must be an HTML entry", panel.entry));
         }
-        let spec = Spec { key: key.clone(), plugin: plugin.into(), root: root.clone(), panel };
+        let spec = Spec { key: key.clone(), plugin: plugin.into(), root: root.clone(), panel, epoch: 0 };
         if result.insert(key, spec).is_some() {
             return Err("duplicate panel command".into());
         }
@@ -153,10 +154,11 @@ struct Incoming {
     body: String,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Pending {
     key: String,
     id: String,
+    epoch: u64,
 }
 
 #[derive(Debug, Default)]
@@ -165,6 +167,7 @@ pub struct Runtime {
     queued: Vec<Spec>,
     pending: Option<Pending>,
     epoch: u64,
+    snapshots: BTreeMap<String, crate::plugin_dev::Snapshot>,
     #[cfg(all(windows, feature = "html-panels"))]
     bridge: Option<native::Bridge>,
 }
@@ -172,52 +175,78 @@ pub struct Runtime {
 impl Runtime {
     pub fn close_all(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
+        for spec in self.specs.values_mut() {
+            spec.epoch = self.epoch;
+        }
         self.queued.clear();
         self.pending = None;
         #[cfg(all(windows, feature = "html-panels"))]
         if let Some(bridge) = &self.bridge {
-            bridge.clear(self.epoch);
+            bridge.clear();
         }
     }
 
     pub fn complete_pending(&mut self, result: &cc_engine::Result<Value>) -> bool {
         let Some(pending) = self.pending.take() else { return false };
-        self.reply(&pending.key, &pending.id, result.clone().map_err(|e| e.message));
+        self.reply(&pending, result.clone().map_err(|e| e.message));
         true
     }
 
-    fn reply(&self, key: &str, id: &str, result: Result<Value, String>) {
+    fn reply(&self, pending: &Pending, result: Result<Value, String>) {
+        if self.specs.get(&pending.key).is_none_or(|spec| spec.epoch != pending.epoch) {
+            return;
+        }
         let packet = match result {
-            Ok(value) => json!({"id": id, "ok": true, "result": value}),
-            Err(error) => json!({"id": id, "ok": false, "error": error}),
+            Ok(value) => json!({"id": pending.id, "ok": true, "result": value}),
+            Err(error) => json!({"id": pending.id, "ok": false, "error": error}),
         };
         #[cfg(all(windows, feature = "html-panels"))]
         if let Some(bridge) = &self.bridge {
-            bridge.reply(key, packet);
+            bridge.reply(pending, packet);
         }
         #[cfg(not(all(windows, feature = "html-panels")))]
-        let _ = (key, packet);
+        let _ = (pending, packet);
     }
 }
 
 pub fn reload(state: &mut AppState) {
     use crate::plugin_console::Kind;
     let mut specs = BTreeMap::new();
+    let mut snapshots = BTreeMap::new();
+    state.plugins.html.epoch = state.plugins.html.epoch.wrapping_add(1);
     for plugin in &state.plugins.listed {
         if plugin.error.is_some() || plugin.commands.is_empty() || state.prefs.plugins_off.contains(&plugin.id) {
             continue;
         }
         match declarations(&plugin.dir, &plugin.id, &plugin.commands) {
-            Ok(panels) => specs.extend(panels.into_iter().map(|spec| (spec.key.clone(), spec))),
+            Ok(mut panels) => {
+                if panels.is_empty() {
+                    continue;
+                }
+                let snapshot = crate::plugin_dev::plugin_snapshot(&plugin.dir);
+                let unchanged = state.plugins.html.snapshots.get(&plugin.id) == Some(&snapshot);
+                for spec in &mut panels {
+                    spec.epoch = state.plugins.html.epoch;
+                    if let Some(previous) = state.plugins.html.specs.get(&spec.key)
+                        && unchanged
+                        && previous.root == spec.root
+                        && previous.panel == spec.panel
+                    {
+                        spec.epoch = previous.epoch;
+                    }
+                }
+                snapshots.insert(plugin.id.clone(), snapshot);
+                specs.extend(panels.into_iter().map(|spec| (spec.key.clone(), spec)));
+            }
             Err(error) => state.plugins.console.push(&plugin.id, Kind::Error, format!("ui.toml: {error}")),
         }
     }
     state.plugins.html.specs = specs;
-    state.plugins.html.epoch = state.plugins.html.epoch.wrapping_add(1);
+    state.plugins.html.snapshots = snapshots;
     state.plugins.html.queued.clear();
     #[cfg(all(windows, feature = "html-panels"))]
     if let Some(bridge) = &state.plugins.html.bridge {
-        bridge.reload(state.plugins.html.epoch, state.plugins.html.specs.clone());
+        bridge.reload(state.plugins.html.specs.clone());
     }
 }
 
@@ -241,7 +270,7 @@ pub fn poll(ctx: &egui::Context, state: &mut AppState) {
     {
         let runtime = &mut state.plugins.html;
         if !runtime.queued.is_empty() && runtime.bridge.is_none() {
-            match native::Bridge::start(ctx.clone(), runtime.epoch) {
+            match native::Bridge::start(ctx.clone()) {
                 Ok(bridge) => runtime.bridge = Some(bridge),
                 Err(error) => {
                     runtime.queued.clear();
@@ -252,7 +281,9 @@ pub fn poll(ctx: &egui::Context, state: &mut AppState) {
         }
         if let Some(bridge) = &runtime.bridge {
             for spec in runtime.queued.drain(..) {
-                bridge.open(spec, state.prefs.plugin_dev_mode);
+                if let Err(error) = bridge.open(spec, state.prefs.plugin_dev_mode, None) {
+                    state.message = error;
+                }
             }
         }
         // Bound work per frame so a page cannot starve the editor.
@@ -274,10 +305,10 @@ pub fn poll(ctx: &egui::Context, state: &mut AppState) {
 
 fn dispatch(state: &mut AppState, incoming: Incoming) {
     let runtime = &state.plugins.html;
-    if incoming.epoch != runtime.epoch {
+    let Some(spec) = runtime.specs.get(&incoming.key).cloned() else { return };
+    if incoming.epoch != spec.epoch {
         return;
     }
-    let Some(spec) = runtime.specs.get(&incoming.key).cloned() else { return };
     let request = match request(&incoming.body) {
         Ok(request) => request,
         Err(error) => {
@@ -285,6 +316,14 @@ fn dispatch(state: &mut AppState, incoming: Incoming) {
             return;
         }
     };
+    let pending = Pending { key: spec.key.clone(), id: request.id.clone(), epoch: spec.epoch };
+    if request.method == "open" {
+        let result = open_requested(state, &spec, &request.command, &pending);
+        if let Err(error) = result {
+            state.plugins.html.reply(&pending, Err(error));
+        }
+        return;
+    }
     let result = match request.method.as_str() {
         "context" => Ok(json!({
             "api": 1,
@@ -293,12 +332,6 @@ fn dispatch(state: &mut AppState, incoming: Incoming) {
             "selection": state.selection.iter().map(|id| id.0).collect::<Vec<_>>(),
             "units": "m"
         })),
-        "open" => own_command(&spec, &request.command, state).and_then(|name| {
-            if !open(state, &name) {
-                return Err("this command has no HTML panel".into());
-            }
-            Ok(Value::Null)
-        }),
         "run" => own_command(&spec, &request.command, state).and_then(|name| {
             if crate::jobs::busy(state) || state.plugins.html.pending.is_some() {
                 return Err("another command is running".into());
@@ -309,10 +342,14 @@ fn dispatch(state: &mut AppState, incoming: Incoming) {
             if !request.args.is_object() {
                 return Err("command arguments must be an object".into());
             }
+            #[cfg(all(windows, feature = "html-panels"))]
+            if let Some(bridge) = &state.plugins.html.bridge {
+                bridge.reply(&pending, json!({"id": request.id, "accepted": true}));
+            }
             match state.session.execute(&name, request.args) {
                 Ok(value) => Ok(value),
                 Err(error) if error.code == cc_engine::ErrorCode::Pending => {
-                    state.plugins.html.pending = Some(Pending { key: spec.key.clone(), id: request.id.clone() });
+                    state.plugins.html.pending = Some(pending.clone());
                     Ok(Value::Null)
                 }
                 Err(error) => Err(error.message),
@@ -330,6 +367,21 @@ fn dispatch(state: &mut AppState, incoming: Incoming) {
     let printed = state.session.take_extension_messages();
     crate::plugin_console::record(state, &printed);
     if !state.plugins.html.pending.as_ref().is_some_and(|p| p.id == request.id && p.key == spec.key) {
-        state.plugins.html.reply(&spec.key, &request.id, result);
+        state.plugins.html.reply(&pending, result);
+    }
+}
+
+fn open_requested(state: &AppState, spec: &Spec, command: &str, pending: &Pending) -> Result<(), String> {
+    let name = own_command(spec, command, state)?;
+    let target = state.plugins.html.specs.get(&name).ok_or("this command has no HTML panel")?;
+    #[cfg(all(windows, feature = "html-panels"))]
+    {
+        let bridge = state.plugins.html.bridge.as_ref().ok_or("HTML panel service is unavailable")?;
+        bridge.open(target.clone(), state.prefs.plugin_dev_mode, Some(pending.clone()))
+    }
+    #[cfg(not(all(windows, feature = "html-panels")))]
+    {
+        let _ = (target, pending);
+        Err("HTML panels require the Windows html-panels build.".into())
     }
 }

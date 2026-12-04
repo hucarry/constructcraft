@@ -68,6 +68,40 @@ fn html_panels_restrict_bridge_to_own_commands_and_stale_pages() {
 }
 
 #[test]
+fn html_panels_reload_only_the_changed_plugin() {
+    let mut state = state();
+    let root = std::env::temp_dir().join(format!("cc-html-selective-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("index.html"), "<!doctype html><input id='text'>").unwrap();
+    std::fs::write(root.join("ui.toml"), "version=1\n[[panels]]\ncommand='open'\ntitle='Other'\nentry='index.html'")
+        .unwrap();
+    let mut other = state.plugins.listed.iter().find(|plugin| plugin.id == "service_points_html").unwrap().clone();
+    other.id = "panel_other".into();
+    other.dir = root.clone();
+    other.commands = vec![("panel_other__open".into(), "Other".into())];
+    state.plugins.listed.push(other);
+    reload(&mut state);
+    let main = "service_points_html__open";
+    let other = "panel_other__open";
+    let main_epoch = state.plugins.html.specs[main].epoch;
+    let other_epoch = state.plugins.html.specs[other].epoch;
+    reload(&mut state);
+    assert_eq!(state.plugins.html.specs[main].epoch, main_epoch);
+    assert_eq!(state.plugins.html.specs[other].epoch, other_epoch);
+    std::fs::write(root.join("new.css"), "input {color: red}").unwrap();
+    reload(&mut state);
+    assert_eq!(state.plugins.html.specs[main].epoch, main_epoch);
+    assert_ne!(state.plugins.html.specs[other].epoch, other_epoch);
+    state.prefs.plugins_off.insert("panel_other".into());
+    reload(&mut state);
+    assert!(!state.plugins.html.specs.contains_key(other));
+    assert_eq!(state.plugins.html.specs[main].epoch, main_epoch);
+    state.plugins.html.close_all();
+    assert_ne!(state.plugins.html.specs[main].epoch, main_epoch, "document replacement invalidates every page");
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn html_panels_keep_model_changes_transactional() {
     let root = std::env::temp_dir().join(format!("cc-html-transaction-{}", std::process::id()));
     std::fs::create_dir_all(root.join("ui")).unwrap();
@@ -129,7 +163,8 @@ fn html_panels_native_webview_smoke() {
     #[allow(deprecated)]
     let _editor = editor_events.create_window(winit::window::Window::default_attributes().with_visible(false)).unwrap();
     let mut state = state();
-    let root = std::env::temp_dir().join(format!("cc-html-native-{}", std::process::id()));
+    let suite = std::env::temp_dir().join(format!("cc-html-native-{}", std::process::id()));
+    let root = suite.join("service_points_html");
     std::fs::create_dir_all(root.join("ui")).unwrap();
     for file in ["plugin.toml", "ui.toml", "main.lua"] {
         std::fs::copy(example().join(file), root.join(file)).unwrap();
@@ -138,12 +173,23 @@ fn html_panels_native_webview_smoke() {
         let file = file.unwrap();
         std::fs::copy(file.path(), root.join("ui").join(file.file_name())).unwrap();
     }
-    state.prefs.plugin_dev_folder = Some(root.clone());
+    let other = suite.join("panel_other");
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(other.join("plugin.toml"), "id='panel_other'\nname='Other'\nversion='0.1.0'\napi=2").unwrap();
+    std::fs::write(other.join("ui.toml"), "version=1\n[[panels]]\ncommand='open'\ntitle='Other'\nentry='index.html'")
+        .unwrap();
+    std::fs::write(other.join("main.lua"), "ccad.command { name='open', title='Other', run=function() return {} end }")
+        .unwrap();
+    std::fs::write(other.join("index.html"), "<!doctype html><input id='other' value='unchanged'>").unwrap();
+    state.prefs.plugin_dev_folder = Some(suite.clone());
     crate::plugins_ui::load(&mut state);
-    let epoch = state.plugins.html.epoch;
-    let bridge = native::Bridge::start(egui::Context::default(), epoch).unwrap();
+    let bridge = native::Bridge::start(egui::Context::default()).unwrap();
     let main = "service_points_html__open";
-    bridge.open(state.plugins.html.specs[main].clone(), false);
+    let other_key = "panel_other__open";
+    assert!(state.plugins.html.specs.contains_key(main), "{:?}", state.plugins.listed);
+    assert!(state.plugins.html.specs.contains_key(other_key), "{:?}", state.plugins.listed);
+    bridge.open(state.plugins.html.specs[main].clone(), false, None).unwrap();
+    bridge.open(state.plugins.html.specs[other_key].clone(), false, None).unwrap();
     state.plugins.html.bridge = Some(bridge);
     let test = r#"
       if (document.querySelector('#groups .group') && !window.__smoke) {
@@ -174,7 +220,7 @@ fn html_panels_native_webview_smoke() {
         }
         let queued = std::mem::take(&mut state.plugins.html.queued);
         for spec in queued {
-            state.plugins.html.bridge.as_ref().unwrap().open(spec, false);
+            state.plugins.html.bridge.as_ref().unwrap().open(spec, false, None).unwrap();
         }
         if complete {
             break;
@@ -195,6 +241,68 @@ fn html_panels_native_webview_smoke() {
             "ready",
         );
     }
+
+    // Fill the host queue without draining it. The API call must reject immediately.
+    let bridge = state.plugins.html.bridge.as_ref().unwrap();
+    bridge.test_evaluate(
+        main,
+        r#"(() => {
+      for (let i = 0; i < 128; i++) window.ipc.postMessage(JSON.stringify({id:'fill-' + i, method:'context'}));
+      constructcraft.context().then(() => window.queueError = 'unexpected success', e => window.queueError = e.message);
+    })()"#,
+    );
+    let started = Instant::now();
+    loop {
+        let result = bridge.test_evaluate(main, "window.queueError || ''");
+        if result.as_str().is_some_and(|text| text.contains("queue is full")) {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(5), "queue overflow must reject promptly: {result}");
+        std::thread::sleep(Duration::from_millis(30));
+    }
+    while let Some(event) = state.plugins.html.bridge.as_ref().unwrap().receive() {
+        match event {
+            native::ToApp::Message(message) => dispatch(&mut state, message),
+            native::ToApp::Error(error) => panic!("{error}"),
+        }
+    }
+
+    // A missing entry must reject the originating open Promise.
+    state.plugins.html.bridge.as_ref().unwrap().close("service_points_html__materials");
+    let materials = root.join("ui/materials.html");
+    let contents = std::fs::read_to_string(&materials).unwrap();
+    std::fs::remove_file(&materials).unwrap();
+    wait_for_native_marker(
+        &mut state,
+        main,
+        r#"
+      if (!window.openFailureChecked) {
+        window.openFailureChecked = true;
+        constructcraft.open('materials').then(
+          () => window.ipc.postMessage(JSON.stringify({id:'test-error',method:'open unexpectedly succeeded'})),
+          () => window.ipc.postMessage(JSON.stringify({id:'open-rejected',method:'context'}))
+        );
+      }
+    "#,
+        "open-rejected",
+    );
+    std::fs::write(&materials, contents).unwrap();
+
+    // Serialization and send failures must not leak pending slots or timers.
+    let bridge_test = include_str!("bridge_tests.js").replace("BRIDGE_SOURCE", include_str!("bridge.js"));
+    wait_for_native_marker(&mut state, main, &bridge_test, "bridge-checked");
+
+    // Re-run the example against corrupt/old storage in its real DOM.
+    let app_source = include_str!("../../../../examples/plugins/service_points_html/ui/app.js");
+    let storage_test = include_str!("storage_tests.js").replace("APP_SOURCE", app_source);
+    wait_for_native_marker(&mut state, main, &storage_test, "storage-checked");
+
+    let bridge = state.plugins.html.bridge.as_ref().unwrap();
+    bridge.test_evaluate(main, "document.querySelector('#message').value = 'unsaved input'; document.querySelector('#connection').open = true;");
+    bridge.test_evaluate(other_key, "window.keepAliveMarker = 'same page'");
+    bridge.test_resize(main, 580, 680);
+    let (_, size) = bridge.test_inspect(main);
+    let other_before = bridge.test_inspect(other_key);
     // The page source is read from disk again, with fresh callback epochs.
     let index = root.join("ui/index.html");
     let html = std::fs::read_to_string(&index).unwrap();
@@ -204,7 +312,8 @@ fn html_panels_native_webview_smoke() {
         &mut state,
         main,
         r#"
-      if(document.body?.dataset.reloaded === 'yes' && !window.__reloadChecked) {
+      if(document.body?.dataset.reloaded === 'yes' && document.querySelector('#message').value === 'unsaved input'
+          && document.querySelector('#connection').open && !window.__reloadChecked) {
         window.__reloadChecked = true;
         constructcraft.run('echo', {text:'after reload'}).then(reply => {
           if(reply.text === 'after reload') window.ipc.postMessage(JSON.stringify({id:'reloaded',method:'context'}));
@@ -213,9 +322,14 @@ fn html_panels_native_webview_smoke() {
     "#,
         "reloaded",
     );
+    let bridge = state.plugins.html.bridge.as_ref().unwrap();
+    assert_eq!(bridge.test_inspect(main).1, size, "resized dimensions survive a reload");
+    assert_eq!(bridge.test_inspect(other_key), other_before, "unrelated plugin keeps its revision and geometry");
+    assert_eq!(bridge.test_evaluate(other_key, "window.keepAliveMarker"), "same page");
+    assert_eq!(bridge.test_evaluate(other_key, "document.querySelector('#other').value"), "unchanged");
     state.plugins.html.close_all();
     drop(state);
-    std::fs::remove_dir_all(root).unwrap();
+    std::fs::remove_dir_all(suite).unwrap();
 }
 
 #[cfg(all(windows, feature = "html-panels"))]
@@ -229,7 +343,9 @@ fn wait_for_native_marker(state: &mut AppState, key: &str, script: &str, marker:
             match message {
                 native::ToApp::Error(error) => panic!("{error}"),
                 native::ToApp::Message(incoming) => {
-                    let done = incoming.key == key && request(&incoming.body).unwrap().id == marker;
+                    let request = request(&incoming.body).unwrap();
+                    assert_ne!(request.id, "test-error", "{}", request.method);
+                    let done = incoming.key == key && request.id == marker;
                     dispatch(state, incoming);
                     if done {
                         return;

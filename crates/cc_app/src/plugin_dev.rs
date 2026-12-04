@@ -80,6 +80,11 @@ fn list(folders: &[PathBuf]) -> Vec<(PathBuf, Stamp)> {
     out
 }
 
+/// Reuse the developer watcher's bounded listing to identify one plugin's changes.
+pub(crate) fn plugin_snapshot(root: &Path) -> Snapshot {
+    snapshot(list(&[root.to_path_buf()]))
+}
+
 /// What developer mode keeps between frames.
 #[derive(Debug, Default)]
 pub struct Watcher {

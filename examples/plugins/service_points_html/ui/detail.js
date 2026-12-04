@@ -15,8 +15,21 @@ const contents = {
 document.querySelector("#fields").innerHTML = contents[page] || "";
 document.querySelectorAll("[data-key]").forEach(input => {
   const key = `service-points-${page}-${input.dataset.key}`;
-  const saved = localStorage.getItem(key);
-  if (saved !== null) input.value = saved;
-  input.onchange = () => localStorage.setItem(key, input.value);
+  try {
+    const saved = localStorage.getItem(key);
+    const valid = input.tagName === "SELECT"
+      ? Array.from(input.options).some(option => option.value === saved)
+      : saved !== null && saved.trim() !== "" && Number.isFinite(Number(saved));
+    if (valid) input.value = input.tagName === "SELECT" ? saved : String(Number(saved));
+  } catch { showStorageError(); }
+  input.oninput = () => {
+    try { localStorage.setItem(key, input.value); }
+    catch { showStorageError(); }
+  };
 });
+function showStorageError() {
+  const status = document.querySelector(".detail-footer span");
+  status.setAttribute("role", "status");
+  status.textContent = "设置暂时无法保存，当前窗口仍可使用。";
+}
 document.querySelector("#close").onclick = () => api.close();
