@@ -58,8 +58,10 @@ fn list(folders: &[PathBuf]) -> Vec<(PathBuf, Stamp)> {
             break;
         }
         let Ok(entries) = std::fs::read_dir(&dir) else { continue };
-        let mut paths: Vec<(PathBuf, std::fs::Metadata)> =
-            entries.filter_map(|e| e.ok()).filter_map(|e| Some((e.path(), std::fs::metadata(e.path()).ok()?))).collect();
+        let mut paths: Vec<(PathBuf, std::fs::Metadata)> = entries
+            .filter_map(|e| e.ok())
+            .filter_map(|e| Some((e.path(), std::fs::metadata(e.path()).ok()?)))
+            .collect();
         paths.sort_by(|a, b| a.0.cmp(&b.0));
         for (path, meta) in paths {
             let hidden = path.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'));
@@ -180,5 +182,25 @@ mod tests {
         files.sort();
         assert_eq!(files, [root.join("p/lib/a.lua"), root.join("p/main.lua")], "hidden folders left out");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn listing_watches_linked_development_plugins() {
+        let root = std::env::temp_dir().join(format!("cc-html-junction-{}", std::process::id()));
+        let source = root.join("source");
+        let plugins = root.join("plugins");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::create_dir_all(&plugins).unwrap();
+        std::fs::write(source.join("index.html"), "<html></html>").unwrap();
+        let made = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command",
+                "New-Item -ItemType Junction -Path (Join-Path $env:CC_PANEL_TEST_ROOT 'plugins/linked') -Target (Join-Path $env:CC_PANEL_TEST_ROOT 'source') | Out-Null"])
+            .env("CC_PANEL_TEST_ROOT", &root)
+            .status().unwrap();
+        assert!(made.success());
+        let files = list(std::slice::from_ref(&plugins));
+        assert!(files.iter().any(|(path, _)| path == &plugins.join("linked/index.html")));
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
