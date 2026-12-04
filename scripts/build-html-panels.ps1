@@ -44,6 +44,7 @@ try {
     Copy-Item -LiteralPath 'examples/plugins/ribbon_tools' -Destination $pluginPath -Recurse
     Copy-Item -LiteralPath 'docs/html-panels.zh-CN.md' -Destination (Join-Path $packagePath '使用说明.md')
     Copy-Item -LiteralPath 'docs/ribbon-plugins.zh-CN.md' -Destination (Join-Path $packagePath 'Ribbon插件开发.md')
+    Copy-Item -LiteralPath 'docs/development-guide.zh-CN.md' -Destination (Join-Path $packagePath '二次开发详细手册.md')
     git rev-parse HEAD | Set-Content -LiteralPath (Join-Path $packagePath 'SOURCE_COMMIT.txt') -Encoding utf8
     $changes = @(git status --porcelain --untracked-files=all)
     [ordered]@{
