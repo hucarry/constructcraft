@@ -1,3 +1,8 @@
+radial-settings = 轮盘设置
+radial-inner = 内圈
+radial-middle = 中圈
+radial-outer = 外圈
+
 # ConstructCraft — 简体中文
 # Format: Fluent subset (key = value, { $name } placeholders).
 

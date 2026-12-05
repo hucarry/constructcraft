@@ -1,3 +1,8 @@
+radial-settings = 輪盤設定
+radial-inner = 內圈
+radial-middle = 中圈
+radial-outer = 外圈
+
 # ConstructCraft — 繁體中文
 # 格式：Fluent 子集（鍵 = 值，{ $name } 預留位置）。
 

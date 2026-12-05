@@ -1,3 +1,8 @@
+radial-settings = Réglages du menu radial
+radial-inner = Anneau intérieur
+radial-middle = Anneau médian
+radial-outer = Anneau extérieur
+
 # ConstructCraft — Français
 # Format : sous-ensemble de Fluent (clé = valeur, espaces réservés { $name }).
 

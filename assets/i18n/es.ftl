@@ -1,3 +1,8 @@
+radial-settings = Configuración del menú radial
+radial-inner = Anillo interior
+radial-middle = Anillo medio
+radial-outer = Anillo exterior
+
 # ConstructCraft — Español
 # Formato: subconjunto de Fluent (clave = valor, marcadores { $name }).
 

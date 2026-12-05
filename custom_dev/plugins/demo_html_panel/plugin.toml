@@ -1,0 +1,11 @@
+id = "demo_html_panel"
+name = "示例3：HTML 面板"
+version = "0.1.0"
+api = 2
+description = "通过 ui.toml + WebView2 渲染现代化 HTML 面板，使用 window.constructcraft 与 Lua 双向通信。"
+main = "main.lua"
+
+[[buttons]]
+command = "open_panel"
+label = "打开 HTML 面板"
+panel = "HTML 示例"

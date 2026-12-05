@@ -5319,6 +5319,7 @@ fn a_table_row_never_widens_its_dialog() {
 /// of the sample project, and each section of the Preferences.
 #[test]
 fn every_dialog_keeps_its_body_inside() {
+    crate::radial_menu::settings_layout();
     use crate::preferences::Section;
     type Open = Box<dyn Fn(&mut AppState)>;
     type Make = fn() -> AppState;

@@ -1,0 +1,11 @@
+id = "demo_ribbon"
+name = "示例2：声明式原生 Ribbon"
+version = "0.1.0"
+api = 2
+description = "通过 ribbon.toml 声明原生选项卡、大/小按钮、堆叠、下拉、分裂按钮与上下文条件。"
+main = "main.lua"
+
+[[buttons]]
+command = "quick_wall"
+label = "快速直墙"
+panel = "声明式 Ribbon"

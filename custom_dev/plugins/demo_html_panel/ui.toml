@@ -1,0 +1,8 @@
+version = 1
+
+[[panels]]
+command = "open_panel"
+title = "模型墙体管理 (HTML 面板)"
+entry = "ui/index.html"
+width = 440
+height = 640

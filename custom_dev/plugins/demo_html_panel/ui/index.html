@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>模型墙体管理</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <h1>HTML 面板示例</h1>
+    <p>通过 <code>window.constructcraft.run()</code> 调用插件 Lua 命令</p>
+  </header>
+
+  <section class="card">
+    <h2>快速创建墙体 (支持 Ctrl+Z 撤销)</h2>
+    <div class="grid">
+      <label>起点 X (m)<input id="x1" type="number" step="0.5" value="0"></label>
+      <label>起点 Y (m)<input id="y1" type="number" step="0.5" value="0"></label>
+      <label>终点 X (m)<input id="x2" type="number" step="0.5" value="6"></label>
+      <label>终点 Y (m)<input id="y2" type="number" step="0.5" value="0"></label>
+      <label>墙高 (m)<input id="height" type="number" step="0.1" value="3.0"></label>
+    </div>
+    <button id="btn-create" class="primary">创建墙体</button>
+  </section>
+
+  <section class="card">
+    <div class="row-between">
+      <h2>当前模型墙体 (<span id="wall-count">0</span>)</h2>
+      <button id="btn-refresh">刷新列表</button>
+    </div>
+    <pre id="wall-list" class="output">点击“刷新列表”读取模型数据...</pre>
+  </section>
+
+  <div id="status" class="status" aria-live="polite"></div>
+</body>
+</html>

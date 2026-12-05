@@ -1,0 +1,16 @@
+id = "demo_auto_form"
+name = "示例1：自动参数表单"
+version = "0.1.0"
+api = 2
+description = "无需编写任何 UI 代码，根据参数 Schema 自动生成原生参数表单与画布拾取功能。"
+main = "main.lua"
+
+[[buttons]]
+command = "place_column_at"
+label = "放置测试柱"
+panel = "自动表单示例"
+
+[[buttons]]
+command = "inspect_wall"
+label = "检查选中墙体"
+panel = "自动表单示例"

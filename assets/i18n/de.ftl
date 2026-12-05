@@ -1,3 +1,8 @@
+radial-settings = Einstellungen des Radialmenüs
+radial-inner = Innenring
+radial-middle = Mittelring
+radial-outer = Außenring
+
 # ConstructCraft — Deutsch
 # Format: Fluent-Teilmenge (key = value, Platzhalter { $name }).
 

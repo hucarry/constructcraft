@@ -1,3 +1,8 @@
+radial-settings = ການຕັ້ງຄ່າເມນູວົງມົນ
+radial-inner = ວົງໃນ
+radial-middle = ວົງກາງ
+radial-outer = ວົງນອກ
+
 # ConstructCraft — ພາສາລາວ (Lao)
 # Format: Fluent subset (key = value, { $name } placeholders).
 

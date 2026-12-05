@@ -1,3 +1,8 @@
+radial-settings = リングメニュー設定
+radial-inner = 内側
+radial-middle = 中央
+radial-outer = 外側
+
 # ConstructCraft — 日本語
 # Format: Fluent subset (key = value, { $name } placeholders).
 

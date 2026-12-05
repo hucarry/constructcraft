@@ -76,6 +76,7 @@ mod preselect;
 mod profile_sketch;
 mod profiles_dialog;
 mod properties;
+mod radial_menu;
 mod recovery;
 mod region_ui;
 mod render_ui;

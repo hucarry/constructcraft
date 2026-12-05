@@ -1,0 +1,18 @@
+version = 1
+
+[[tabs]]
+id = "html_demo"
+label = "HTML 面板示例"
+order = 30
+
+[[tabs.panels]]
+id = "panel_entry"
+label = "WebView2 界面"
+
+[[tabs.panels.items]]
+id = "open_html"
+kind = "button"
+size = "large"
+label = "打开面板"
+command = "open_panel"
+tooltip = "打开基于 HTML/CSS/JS 构建的原生窗口"

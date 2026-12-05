@@ -191,6 +191,7 @@ impl TabViewer for Tabs<'_> {
 
     fn ui(&mut self, ui: &mut Ui, tab: &mut ViewId) {
         let Some(category) = self.state.project().view(*tab).map(|v| v.category()) else { return };
+        crate::radial_menu::note_canvas(ui, self.state, *tab, category);
         match category {
             ViewCategory::ThreeD => view3d::show(ui, self.state, *tab, self.render_state),
             ViewCategory::Schedule => schedule_ui::show(ui, self.state, *tab),
@@ -240,6 +241,9 @@ impl ConstructApp {
 
 /// The keyboard shortcuts of the app: Ctrl ones, plain keys and two-letter tool keys.
 pub(crate) fn shortcuts(ctx: &egui::Context, state: &mut AppState) {
+    if crate::radial_menu::frame(ctx, state) {
+        return;
+    }
     let cmd = |i: &mut egui::InputState, k| i.consume_key(Modifiers::COMMAND, k);
     let cmd_shift = |i: &mut egui::InputState, k| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, k);
     // The macro editor's text keeps Ctrl+Z and Ctrl+Y for its own undo.
@@ -433,6 +437,9 @@ impl eframe::App for ConstructApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         // Set again by the Select tool each frame the pointer is over a canvas.
         let armed = self.state.interaction.tab.armed.take();
+        if self.state.radial_menu.is_open() {
+            return;
+        }
         let sketch = self.state.sketch.as_ref().is_some_and(|s| s.typing());
         let detail = crate::detail_ui::typing(&self.state);
         let focused = ctx.memory(|m| m.focused().is_some());

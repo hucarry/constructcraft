@@ -1,3 +1,8 @@
+radial-settings = Impostazioni del menu radiale
+radial-inner = Anello interno
+radial-middle = Anello intermedio
+radial-outer = Anello esterno
+
 # ConstructCraft — Italiano
 # Formato: sottoinsieme di Fluent (chiave = valore, segnaposto { $name }).
 

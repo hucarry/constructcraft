@@ -1,3 +1,8 @@
+radial-settings = Налаштування кругового меню
+radial-inner = Внутрішнє
+radial-middle = Середнє
+radial-outer = Зовнішнє
+
 # ConstructCraft — Українська
 # Формат: Fluent subset (key = value, { $name } placeholders).
 

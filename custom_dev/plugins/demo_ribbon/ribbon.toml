@@ -1,0 +1,66 @@
+version = 1
+
+# 常驻自定义选项卡
+[[tabs]]
+id = "custom_tools"
+label = "二开工具箱"
+order = 20
+
+[[tabs.panels]]
+id = "wall_draw"
+label = "墙体绘制"
+
+[[tabs.panels.items]]
+id = "draw_split"
+kind = "split"
+label = "绘制墙体"
+tooltip = "分裂按钮：主按钮会记住最近选择的绘制命令"
+items = [
+  { id = "straight", label = "快速直墙", command = "quick_wall", icon = "icons/wall.svg" },
+  { id = "curved", label = "快速弧墙", command = "quick_arc", icon = "icons/wall.svg" },
+]
+
+[[tabs.panels.items]]
+id = "sep1"
+kind = "separator"
+
+[[tabs.panels.items]]
+id = "query_stack"
+kind = "stack"
+items = [
+  { id = "count", label = "统计墙体数量", command = "wall_count", icon = "icons/info.svg" },
+  { id = "proj", label = "项目信息", command = "project_summary", icon = "icons/info.svg" },
+]
+
+[[tabs.panels]]
+id = "context_ops"
+label = "上下文操作"
+
+[[tabs.panels.items]]
+id = "inspect_sel"
+kind = "button"
+size = "large"
+label = "检查选中墙"
+command = "selected_wall_info"
+icon = "icons/info.svg"
+when = "selection:wall"
+tooltip = "仅当画布中选中了墙体时可用"
+
+# 上下文选项卡：仅当选中墙体时才出现
+[[tabs]]
+id = "wall_context"
+label = "墙体专用"
+order = 90
+when = "selection:wall"
+
+[[tabs.panels]]
+id = "wall_check"
+label = "墙体检查"
+
+[[tabs.panels.items]]
+id = "wall_detail"
+kind = "button"
+size = "large"
+label = "输出墙体详情"
+command = "selected_wall_info"
+icon = "icons/wall.svg"

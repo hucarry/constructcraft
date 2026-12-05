@@ -1,3 +1,8 @@
+radial-settings = Ustawienia menu kołowego
+radial-inner = Wewnętrzny
+radial-middle = Środkowy
+radial-outer = Zewnętrzny
+
 # ConstructCraft — Polski
 # Format: podzbiór Fluent (klucz = wartość, symbole zastępcze { $name }).
 

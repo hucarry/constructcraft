@@ -1,0 +1,106 @@
+:root {
+  color-scheme: light dark;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #f5f6f8;
+  color: #1f2328;
+}
+
+.header h1 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.header p {
+  margin: 0 0 14px;
+  color: #57606a;
+  font-size: 12px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.card h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #57606a;
+}
+
+input {
+  padding: 6px 8px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+button {
+  padding: 6px 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #f6f8fa;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+button.primary {
+  width: 100%;
+  background: #0969da;
+  color: #ffffff;
+  border-color: #0969da;
+  font-weight: 600;
+}
+
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.row-between h2 {
+  margin: 0;
+}
+
+.output {
+  margin: 0;
+  padding: 8px;
+  background: #f6f8fa;
+  border-radius: 6px;
+  max-height: 220px;
+  overflow: auto;
+  font-size: 12px;
+}
+
+.status {
+  font-size: 12px;
+  color: #0969da;
+  min-height: 18px;
+}
+
+.status.error {
+  color: #cf222e;
+}

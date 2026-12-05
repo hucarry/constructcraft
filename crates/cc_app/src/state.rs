@@ -247,6 +247,7 @@ pub struct AppState {
     pub cursor: Option<glam::DVec2>,
     /// Typed shortcut letters (e.g. "WA").
     pub key_buffer: String,
+    pub radial_menu: crate::radial_menu::RadialMenu,
     /// Typed length for the wall tool.
     pub typed: crate::tools::TypedInput,
     /// Default height for new walls.
@@ -403,6 +404,7 @@ impl AppState {
             hint: StatusHint::default(),
             cursor: None,
             key_buffer: String::new(),
+            radial_menu: Default::default(),
             typed: Default::default(),
             wall_height: 3.0,
             hosted_sill: None,

@@ -1,3 +1,8 @@
+radial-settings = Radial menu settings
+radial-inner = Inner ring
+radial-middle = Middle ring
+radial-outer = Outer ring
+
 # ConstructCraft — English
 # Format: Fluent subset (key = value, { $name } placeholders).
 
