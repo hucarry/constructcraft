@@ -42,6 +42,13 @@ try {
     New-Item -ItemType Directory -Path $pluginPath | Out-Null
     Copy-Item -LiteralPath 'examples/plugins/service_points_html' -Destination $pluginPath -Recurse
     Copy-Item -LiteralPath 'examples/plugins/ribbon_tools' -Destination $pluginPath -Recurse
+    foreach ($name in @('structural_cuts', 'skp_tag_mapper')) {
+        Copy-Item -LiteralPath (Join-Path 'custom_dev/plugins' $name) -Destination $pluginPath -Recurse
+        if (-not $SkipTests) {
+            & (Join-Path $packagePath 'ccad.exe') plugins test (Join-Path $pluginPath $name)
+            if ($LASTEXITCODE -ne 0) { throw "Packaged plugin tests failed for $name." }
+        }
+    }
     Copy-Item -LiteralPath 'docs/html-panels.zh-CN.md' -Destination (Join-Path $packagePath '使用说明.md')
     Copy-Item -LiteralPath 'docs/ribbon-plugins.zh-CN.md' -Destination (Join-Path $packagePath 'Ribbon插件开发.md')
     Copy-Item -LiteralPath 'docs/development-guide.zh-CN.md' -Destination (Join-Path $packagePath '二次开发详细手册.md')

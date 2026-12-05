@@ -1115,6 +1115,10 @@ git tag --list 'v*' --sort=-version:refname
 
 脚本创建 backup 与 upgrade 分支、合并指定标签。带 Build 执行测试和打包，省略也会运行 UI 回归。
 
+升级前可以在源码仓库运行 `git merge-tree --write-tree --name-only HEAD vX.Y.Z` 预览指定标签的文本冲突。返回码 0 表示文本合并干净，1 表示有冲突。该命令保留当前分支和工作区。
+
+结构扣减的引擎命令位于 `crates/cc_engine/src/commands/structural_cuts.rs`。上游修改几何连接时，重点核对 `cc_geom/src/build.rs` 中的 `apply_joins`、`closed_meshes` 和净体积计算。运行 `./scripts/test-structural-cuts.ps1` 可单独检查切割方向、实体体积、重复执行和撤销，并验证 Lua 插件通过当前源码编译的 CLI 调用命令。升级脚本会调用这组测试。打包脚本还会用包内的 CLI 测试随包交付的结构扣减和 SU 映射器插件。
+
 ### 14.3 冲突处理
 
 只有 Cargo.lock 冲突时，脚本保留本地锁文件作为起点并运行 cargo update --workspace。其他冲突在升级分支保留，需核对上游实现再处理。
