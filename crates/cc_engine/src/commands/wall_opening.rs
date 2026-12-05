@@ -336,3 +336,120 @@ impl Command for WallOpeningSet {
         Ok(json!({ "changed": changed }))
     }
 }
+/// Extend a hosted opening's lower wall to the top of a matching upper wall,
+/// transfer directed joins and remove the redundant upper wall in one undo step.
+#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WallMergeOpeningBand {
+    /// Existing native window or door on the lower wall.
+    pub opening: u64,
+    /// Wall immediately above the opening, with the same footprint and construction.
+    pub upper: u64,
+}
+
+impl Command for WallMergeOpeningBand {
+    const NAME: &'static str = "wall_merge_opening_band";
+    const KIND: CommandKind = CommandKind::Edit;
+
+    fn run(self, s: &mut Session) -> Result<Value> {
+        let p = s.project();
+        let opening = p.element(refs::element(p, self.opening)?).ok_or_else(|| EngineError::not_found("opening"))?;
+        let hosted = match &opening.kind {
+            ElementKind::Door(h) | ElementKind::Window(h) => h,
+            _ => return Err(EngineError::invalid("expected a hosted door or window")),
+        };
+        let lower = hosted.host;
+        let upper = refs::element(p, self.upper)?;
+        let (lo, l) = p
+            .element(lower)
+            .and_then(|e| Some((e, e.as_wall()?)))
+            .ok_or_else(|| EngineError::not_found("lower wall"))?;
+        let (hi, h) = p
+            .element(upper)
+            .and_then(|e| Some((e, e.as_wall()?)))
+            .ok_or_else(|| EngineError::not_found("upper wall"))?;
+        let tol = 0.00051;
+        let plain = |w: &cc_core::Wall| {
+            !w.is_curved()
+                && w.profile.is_none()
+                && w.attach_top.is_none()
+                && w.cross_section == cc_core::wall_slant::CrossSection::Vertical
+        };
+        let (width, height) = p
+            .element_type(opening.type_id)
+            .and_then(|t| t.opening_size())
+            .ok_or_else(|| EngineError::invalid("opening dimensions unavailable"))?;
+        let opening_top = p.wall_base_z(lo, l) + hosted.sill_height + height;
+        if lower == upper
+            || lo.level != hi.level
+            || lo.type_id != hi.type_id
+            || l.structural != h.structural
+            || l.location_line != h.location_line
+            || l.room_bounding != h.room_bounding
+            || lo.phase_created != hi.phase_created
+            || lo.phase_demolished != hi.phase_demolished
+            || lo.design_option != hi.design_option
+            || !plain(l)
+            || !plain(h)
+            || l.start.distance(h.start) > tol
+            || l.end.distance(h.end) > tol
+            || (l.length() - width).abs() > tol
+            || (hosted.offset - width * 0.5).abs() > tol
+            || (opening_top - p.wall_top_z(lo, l)).abs() > tol
+            || (opening_top - p.wall_base_z(hi, h)).abs() > tol
+        {
+            return Err(EngineError::invalid(
+                "the wall bands and opening do not share the same span, head and construction",
+            ));
+        }
+        if p.is_pinned(lower) || p.is_pinned(upper) || p.group_of(lower).is_some() || p.group_of(upper).is_some()
+            || !hi.paints.is_empty() || !hi.plugin_data.is_empty() || !hi.comments.is_empty() || !hi.mark.is_empty()
+            || p.graph_bindings.contains_key(&upper) || p.hosted_by(upper).next().is_some()
+            || p.framings_of(upper).next().is_some() || p.rebar_of(upper).next().is_some()
+            || p.connections_of(upper).next().is_some() || p.railings_of(upper).next().is_some()
+            || !p.interior_views_of(upper).is_empty() || p.views.values().any(|v| v.tags.contains_key(&upper))
+            || p.elements.values().any(|e| matches!(&e.kind,ElementKind::Dimension(d) if
+                d.refs.iter().flatten().any(|r|r.element()==Some(upper)) ||
+                matches!(&d.kind,cc_core::DimensionKind::Angular{rays,..} if rays.iter().flatten().any(|r|r.element()==Some(upper))))) {
+            return Err(EngineError::rejected("the wall band is protected or carries dependent elements or data"));
+        }
+        let joins: Vec<_> = p
+            .joins
+            .iter()
+            .filter(|(a, b)| *a == upper || *b == upper)
+            .map(|&(a, b)| (if a == upper { lower } else { a }, if b == upper { lower } else { b }))
+            .filter(|(a, b)| a != b)
+            .collect();
+        if joins.iter().any(|&(a, b)| p.join_of(a, b) == Some((b, a))) {
+            return Err(EngineError::rejected("the two walls have opposite cuts with the same element"));
+        }
+        // Keep the surveyed sill elevation when the original sill wall was
+        // placed above its storey (for example, on a finish buildup).
+        let base_offset = l.base_offset.min(0.0);
+        let drop = l.base_offset - base_offset;
+        let hosted_ids: Vec<_> = p.hosted_by(lower).map(|e| e.id).collect();
+        let full_height = p.wall_top_z(hi, h) - p.level_elevation(lo.level) - base_offset;
+        let top = h.top;
+        edit(s, t!("tx-wall-join"), |ctx| {
+            let Some(ElementKind::Wall(wall)) = ctx.element_mut(lower).map(|e| &mut e.kind) else {
+                return Err(EngineError::not_found("lower wall"));
+            };
+            wall.base_offset = base_offset;
+            wall.height = full_height;
+            wall.top = top;
+            if drop > 0.0 {
+                for id in &hosted_ids {
+                    if let Some(h) = ctx.element_mut(*id).and_then(|e| e.as_hosted_mut()) {
+                        h.sill_height += drop;
+                    }
+                }
+            }
+            ctx.remove_element(upper);
+            for &(a, b) in &joins {
+                ctx.set_joined(a, b, true);
+            }
+            Ok(())
+        })?;
+        Ok(json!({"host":lower.0,"removed":upper.0,"opening":self.opening}))
+    }
+}

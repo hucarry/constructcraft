@@ -122,7 +122,7 @@ ccad.command {
   end,
 }
 
-local function place(elem, bbox, cat, target_type, structural)
+local function place(elem, bbox, cat, target_type, structural, binding)
   local pos = elem.params.position
   local rotation = elem.params.rotation_deg or 0
   local rad = math.rad(rotation)
@@ -132,7 +132,7 @@ local function place(elem, bbox, cat, target_type, structural)
   end
   local cx, cy = (bbox.min_x+bbox.max_x)/2, (bbox.min_y+bbox.max_y)/2
   local base = (elem.params.base_offset or 0) + bbox.min_z
-  local args = {level=elem.level.id, type=target_type}
+  local args = {level=binding and binding.level or elem.level.id, type=target_type}
   if cat=="wall" or cat=="column" or cat=="floor" then args.structural=structural end
   if cat == "wall" or cat == "beam" then
     if bbox.wall_axis == 1 or (not bbox.wall_axis and bbox.dx >= bbox.dy) then
@@ -142,14 +142,14 @@ local function place(elem, bbox, cat, target_type, structural)
     end
     if cat == "wall" then
       args.height, args.base_offset = bbox.dz, base
-      if bbox.square_ends then
-        local curve={kind="line",start=args.start,["end"]=args["end"]}
-        return {id=ccad.run("walls_create",{curves={curve},join=false,level=args.level,type=args.type,structural=args.structural,
-          height=args.height,base_offset=args.base_offset}).ids[1]}
-      end
-      return ccad.run("wall_create",args)
+      local curve={kind="line",start=args.start,["end"]=args["end"]}
+      local upper=binding and type(binding.top)=="table" and binding.top.Level
+      local created=ccad.run("walls_create",{curves={curve},join=not bbox.square_ends,level=args.level,type=args.type,
+        height=args.height,base_offset=args.base_offset,structural=args.structural,
+        top_level=upper and upper.level or nil,top_offset=upper and upper.offset or nil})
+      return {id=created.ids[1]}
     end
-    args.top_offset = base + bbox.dz
+    args.top_offset = binding and binding.offset or base + bbox.dz
     return ccad.run("beam_create",args)
   end
   if cat == "floor" then
@@ -162,14 +162,19 @@ local function place(elem, bbox, cat, target_type, structural)
       args.boundary = {world(bbox.min_x,bbox.min_y), world(bbox.max_x,bbox.min_y),
         world(bbox.max_x,bbox.max_y), world(bbox.min_x,bbox.max_y)}
     end
-    args.offset = base + bbox.dz
+    args.offset = binding and binding.offset or base + bbox.dz
     return ccad.run("floor_create",args)
   end
   args.position, args.rotation = world(cx,cy), rotation
   if cat == "column" then
     args.height = bbox.dz
+    local upper=binding and type(binding.top)=="table" and binding.top.Level
+    if upper then args.top_level,args.top_offset=upper.level,upper.offset end
     local column = ccad.run("column_create",args)
-    ccad.run("element_set",{id=column.id, params={base_offset=base, top="Unconnected"}})
+    local goal=binding and binding.top or "Unconnected"
+    if base~=0 or (not upper and column.params.top~=goal) then
+      ccad.run("element_set",{id=column.id, params={base_offset=base,top=goal}})
+    end
     return column
   end
   args.base_offset = base
@@ -224,7 +229,7 @@ local function mapping(args, apply)
         if hosts and task.cat=="wall" and not task.plan.reason and not task.reason then
           task.hosts={}
           for i,part in ipairs(task.parts or {box}) do
-            local host=openings.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan},catalog,project_levels)
+            local host=openings.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan,structural=task.structural},catalog,project_levels)
             task.hosts[i]=host
             table.insert(hosts,host)
           end
@@ -251,7 +256,7 @@ local function mapping(args, apply)
       local location=host and ((host.source and "待建墙 #" or "墙 #") .. (host.source or host.id)
         .. " · 距墙起点 " .. math.floor(task.placement.offset*1000+0.5)
         .. (task.cat=="door" and " mm · 门底距宿主底 " or " mm · 窗台距墙底 ") .. math.floor(task.placement.sill*1000+0.5) .. " mm")
-      if task.placement and task.placement.gap then location=location .. (task.placement.lower_lintel and " · 向下延伸门上墙并开洞" or " · 延高洞口下墙并开洞") end
+      if task.placement and task.placement.gap then location=location .. (task.placement.lower_lintel and " · 向下延伸门上墙并开洞" or " · 保留下墙并合并洞口上墙") end
       if task.binding then location=task.binding.description end
       local source=plan.source
       if task.cat=="floor" and task.box and task.box.outline and not reason then
@@ -284,7 +289,17 @@ local function mapping(args, apply)
     for tag, group in pairs(groups) do result[tag] = group.specs end
     return {groups=result, review=review}
   end
-  local replaced, bind_ids = {}, {}
+  -- The complete placement plan owns all mesh data it needs. Drop source
+  -- meshes before creation so intermediate geometry builds exclude them.
+  -- The plugin edit transaction restores the sources on failure or undo.
+  local replaced = {}
+  for _,task in ipairs(pending) do
+    if not task.reason and not task.plan.reason then table.insert(replaced,task.elem.id) end
+  end
+  local deleted=0
+  if args.delete_original ~= false and #replaced > 0 then
+    deleted=#ccad.run("elements_delete",{ids=replaced}).deleted
+  end
   for _, task in ipairs(pending) do
     if not task.reason and not task.plan.reason then
       local id=sizing.materialize(catalog,task.plan)
@@ -294,22 +309,13 @@ local function mapping(args, apply)
       else
         for i,part in ipairs(task.parts or {task.box}) do
           local part_type=task.plans and sizing.materialize(catalog,task.plans[i]) or id
-          local created=place(task.elem,part,task.cat,part_type,task.structural)
-          if task.binding then table.insert(bind_ids,created.id) end
+          local created=place(task.elem,part,task.cat,part_type,task.structural,task.binding)
           if task.hosts then task.hosts[i].id=created.id end
         end
       end
-      table.insert(replaced,task.elem.id)
     end
   end
-  -- Final wall extents can change when a door or window occupies a band.
-  for _,id in ipairs(bind_ids) do
-    local e=ccad.run("element_get",{id=id})
-    local ok,why=levels.apply(project_levels,e,{mode="preserve"})
-    if not ok then error(why) end
-  end
-  if args.delete_original ~= false and #replaced > 0 then ccad.run("elements_delete",{ids=replaced}) end
-  return {converted=#replaced, deleted=args.delete_original ~= false and #replaced or 0, review=review}
+  return {converted=#replaced,deleted=deleted,review=review}
 end
 
 local params = {
@@ -343,5 +349,15 @@ ccad.command {
       end
     end
     return {updated=changed}
+  end,
+}
+
+ccad.command {
+  name="merge_opening_hosts", title="合并门窗宿主墙", kind="edit",
+  run=function()
+    for _,entry in ipairs(ccad.commands()) do
+      if entry.name=="wall_merge_opening_band" then return openings.merge_previous(levels.project()) end
+    end
+    error("请使用包含宿主墙合并命令的新版主程序。",0)
   end,
 }

@@ -19,3 +19,8 @@ panel = "SU 增强"
 command = "open_levels"
 label = "标高对齐"
 panel = "SU 增强"
+
+[[buttons]]
+command = "merge_opening_hosts"
+label = "合并门窗宿主墙"
+panel = "SU 增强"

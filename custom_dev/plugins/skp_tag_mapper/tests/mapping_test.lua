@@ -375,7 +375,10 @@ function test_existing_window_gap_between_two_wall_bands()
   t.eq(host.params.start,{0,0})
   t.eq(host.params["end"],{1.66,0})
   -- Allow the wall mesher's small jamb clearance at each end.
-  t.near(host.derived.volume,1.66*host.derived.thickness*0.4,0.0001)
+  t.near(host.derived.volume,1.66*host.derived.thickness*(0.4+0.6),0.0001)
+  t.near(host.derived.height,2.8,1e-8)
+  t.eq(#ccad.run("elements_list",{category="wall"}),1)
+  ccad.run("undo",{})
   t.near(ccad.run("element_get",{id=upper}).params.base_offset,2.2,1e-8)
 end
 function test_imported_door_uses_lintel_and_preserves_its_mesh()
@@ -393,7 +396,8 @@ function test_imported_door_uses_lintel_and_preserves_its_mesh()
   local wall=ccad.run("element_get",{id=host})
   t.eq(door.params.host,host)
   t.near(door.params.offset,0.45,1e-8)
-  t.near(wall.params.base_offset+door.params.sill_height,0.05,1e-8)
+  t.near(wall.params.base_offset,0,1e-8)
+  t.near(door.params.sill_height,0.05,1e-8)
   t.near(wall.params.base_offset+wall.params.height,2.8,1e-8)
   local ty=ccad.run("type_get",{type=door.type.id})
   t.eq(ty.category,"door")
@@ -515,4 +519,15 @@ function test_concave_floor_preserves_rotated_boundary_and_top()
   local level=ccad.run("levels_list",{})[2]
   t.eq(slab.level.id,level.id)
   t.near(level.elevation+slab.params.height_offset,3,1e-8)
+end
+function test_conversion_undo_restores_source_and_removes_replacement()
+  local t=ccad.test
+  local source=tagged_component(nil,box_type("SU undo wall",4,0.24,2.8),"Wall")
+  local before=ccad.run("element_get",{id=source})
+  local args={mappings={{tag="Wall",target_category="wall",layer_index=2}},delete_original=true}
+  t.eq(ccad.run("skp_tag_mapper__apply_tag_mapping",args).deleted,1)
+  ccad.run("undo",{})
+  t.eq(ccad.run("element_get",{id=source}).params,before.params)
+  t.eq(#ccad.run("elements_list",{category="wall"}),0)
+  t.eq(ccad.run("skp_tag_mapper__preview_tag_mapping",args).review,0)
 end

@@ -622,7 +622,14 @@ impl WallGeom {
                 let u_hi = if band.v_hi >= h { ul } else { across(band.v_hi) };
                 for (lo, hi) in self.extent_lines(col, band.extent) {
                     let (bot, top) = ((lo.at(u_lo), lo.at(u_hi)), (hi.at(u_lo), hi.at(u_hi)));
-                    s.faces.extend(self.slanted_face((u_lo, band.v_lo), (u_hi, band.v_hi), bot, top, n3, false));
+                    let low = (u_lo, band.v_lo);
+                    let high = (u_hi, band.v_hi);
+                    let face = if outward < 0.0 {
+                        self.slanted_face(high, low, (bot.1, bot.0), (top.1, top.0), n3, false)
+                    } else {
+                        self.slanted_face(low, high, bot, top, n3, false)
+                    };
+                    s.faces.extend(face);
                 }
             }
         };

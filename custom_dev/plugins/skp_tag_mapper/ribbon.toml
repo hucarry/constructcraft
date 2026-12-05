@@ -32,3 +32,11 @@ size = "large"
 label = "标高对齐"
 command = "open_levels"
 tooltip = "将墙、柱、梁、板关联到项目标高"
+
+[[tabs.panels.items]]
+id = "merge_opening_hosts"
+kind = "button"
+size = "large"
+label = "合并门窗宿主墙"
+command = "merge_opening_hosts"
+tooltip = "保留洞口下墙与门窗，将同跨度的洞口上墙合入宿主"

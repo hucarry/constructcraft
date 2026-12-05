@@ -40,7 +40,10 @@
       <span>转换后删除原 SU 网格构件（支持 Ctrl+Z 撤销）</span>
     </label>
     <div class="actions">
-      <span id="status" class="status" aria-live="polite"></span>
+      <div class="mapping-feedback">
+        <span id="status" class="status" aria-live="polite"></span>
+        <progress id="mapping-progress" aria-labelledby="status" hidden></progress>
+      </div>
       <button id="btn-apply" disabled class="primary">应用映射并转换</button>
     </div>
   </footer>

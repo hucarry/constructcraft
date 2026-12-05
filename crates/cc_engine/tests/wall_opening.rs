@@ -207,3 +207,25 @@ fn plans_schedules_and_ifc_show_the_wall_opening() {
     let geom = cc_geom::ModelGeometry::build(&back);
     assert_eq!(geom.walls[&ElementId(w)].openings.len(), 1);
 }
+
+#[test]
+fn merging_opening_host_preserves_directed_cuts_and_undo() {
+    let mut s = Session::default();
+    let lo = wall(&mut s);
+    run(&mut s, "element_set", json!({"id":lo,"params":{"height":2.2}}));
+    let upper =
+        id(&run(&mut s, "wall_create", json!({"start":[0,0],"end":[4,0],"type":4,"base_offset":2.2,"height":0.8})));
+    let win = id(&run(&mut s, "window_create", json!({"wall":lo,"sill":1.0})));
+    let ty = run(&mut s, "element_get", json!({"id":win}))["type"]["id"].clone();
+    let def = run(&mut s, "type_get", json!({"type":ty}))["params"]["def"].clone();
+    run(&mut s, "component_param_set", json!({"type":ty,"name":def["opening"]["width"],"value":4.0}));
+    let beam = id(&run(&mut s, "beam_create", json!({"start":[0,0],"end":[4,0],"top_offset":3})));
+    run(&mut s, "geometry_join", json!({"first":beam,"second":upper}));
+    run(&mut s, "wall_merge_opening_band", json!({"opening":win,"upper":upper}));
+    assert_eq!(s.project().join_of(ElementId(beam), ElementId(lo)), Some((ElementId(beam), ElementId(lo))));
+    assert!(s.project().element(ElementId(upper)).is_none());
+    assert_eq!(run(&mut s, "element_get", json!({"id":win}))["params"]["host"], lo);
+    run(&mut s, "undo", json!({}));
+    assert!(s.project().element(ElementId(upper)).is_some());
+    assert_eq!(s.project().join_of(ElementId(beam), ElementId(upper)), Some((ElementId(beam), ElementId(upper))));
+}

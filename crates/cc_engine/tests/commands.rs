@@ -3685,3 +3685,44 @@ fn structural_cuts_preview_apply_reverse_and_undo() {
     run(&mut s, "undo", json!({}));
     assert_eq!(volume(&mut s, w), wall_volume);
 }
+
+#[test]
+fn beam_cuts_wall_above_hosted_opening() {
+    let mut s = Session::default();
+    let wall = id(&run(&mut s, "wall_create", json!({"start":[42,6],"end":[38,6],"height":3.0})));
+    let win = id(&run(&mut s, "window_create", json!({"wall":wall,"offset":2,"sill":0.4})));
+    let beam = id(&run(&mut s, "beam_create", json!({"start":[37,6],"end":[43,6],"top_offset":3.0})));
+    let args = json!({"rules":[["beam","architectural_wall"]],"cutters":[beam],"targets":[wall]});
+    let w = cc_core::ElementId(wall);
+    let b = cc_core::ElementId(beam);
+    let before = s.geometry().volume(w);
+    let shared = s.geometry().shared_volume(w, b);
+    assert!((shared - 4.0 * 0.15 * 0.4).abs() < 1e-6);
+    assert!((s.geometry().shared_volume(b, w) - shared).abs() < 1e-6);
+    assert_eq!(run(&mut s, "structural_cuts_apply", args.clone())["count"], 1);
+    assert!((s.geometry().volume(w) - (before - shared)).abs() < 1e-6);
+    assert!(s.geometry().shared_volume(w, b) < 1e-6);
+    assert_eq!(run(&mut s, "element_get", json!({"id":win}))["params"]["host"], wall);
+    assert_eq!(run(&mut s, "structural_cuts_preview", args)["count"], 0);
+    run(&mut s, "undo", json!({}));
+    assert!((s.geometry().volume(w) - before).abs() < 1e-6);
+}
+
+#[test]
+fn nearly_flush_beam_cut_leaves_no_full_height_wall_skin() {
+    for (shift, flush) in [(0.000004, true), (-0.000004, true), (0.001, false)] {
+        let mut s = Session::default();
+        let wall = id(&run(&mut s, "wall_create", json!({"start":[10,5],"end":[14,5],"height":3})));
+        let beam = id(&run(&mut s, "beam_create", json!({"start":[9,5.0+shift],"end":[15,5.0+shift],"top_offset":3})));
+        let args = json!({"rules":[["beam","architectural_wall"]],"cutters":[beam],"targets":[wall]});
+        assert_eq!(run(&mut s, "structural_cuts_apply", args)["count"], 1);
+        let hi = s
+            .geometry()
+            .body_of(cc_core::ElementId(wall))
+            .filter_map(cc_geom::Solid::bounds)
+            .map(|(_, hi)| hi.z)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let expected = if flush { 2.6 } else { 3.0 };
+        assert!((hi - expected).abs() < 1e-6, "shift={shift}, highest remaining face={hi}");
+    }
+}

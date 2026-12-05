@@ -1,12 +1,16 @@
 const api = window.constructcraft;
 const tbody = document.querySelector("#mapping-body");
 const statusEl = document.querySelector("#status");
+const progress = document.querySelector("#mapping-progress");
+const alignLevels = document.querySelector("#align-levels");
+const deleteOriginal = document.querySelector("#chk-delete");
 const applyButton = document.querySelector("#btn-apply");
 const scanButton = document.querySelector("#btn-scan");
 const categories = {keep:"保持原构件", wall:"墙", window:"窗", door:"门", column:"柱", beam:"梁", floor:"楼板", component:"其他构件"};
 let data, rows = [], generation = 0;
 
-function status(message, error = false) {
+function status(message, error = false, working = false) {
+  progress.hidden = !working;
   statusEl.textContent = message;
   statusEl.classList.toggle("error", error);
 }
@@ -21,7 +25,7 @@ function select(label, options) {
 function mappings() {
   return rows.map(row => ({
     tag: row.tag, target_category: row.category.value, target_type_id: Number(row.type.value) || null,
-    align_levels: document.querySelector("#align-levels").checked,
+    align_levels: alignLevels.checked,
     ...(!row.role.hidden && row.role.value ? {structural: row.role.value === "structural"} : {}),
     size_mode: row.mode.value, layer_index: Number(row.layer.value) || null
   }));
@@ -97,6 +101,7 @@ function renderRows() {
 async function preview(message) {
   const token = ++generation;
   applyButton.disabled = true;
+  status(message ? message + " · 正在更新预览…" : "正在计算转换预览…", false, true);
   for (const row of rows) row.preview.textContent = "正在计算规格…";
   try {
     const result = await api.run("preview_tag_mapping", {mappings:mappings()});
@@ -126,7 +131,7 @@ async function preview(message) {
     applyButton.disabled = ready === 0;
     status(message || ("可转换 " + ready + " 个，待确认 " + result.review + " 个"));
   } catch (err) {
-    if (token === generation) status("规格预览失败：" + err.message, true);
+    if (token === generation) status((message ? message + " · " : "") + "规格预览失败：" + err.message, true);
   }
 }
 
@@ -135,21 +140,23 @@ async function scan(message) {
   applyButton.disabled = scanButton.disabled = true;
   tbody.replaceChildren();
   rows = [];
-  status("正在扫描…");
+  alignLevels.disabled = true;
+  status(message ? message + " · 正在刷新模型…" : "正在扫描模型…", false, true);
   try {
     data = await api.run("scan_skp_tags", {});
     renderRows();
     await preview(message);
   } catch (err) {
-    status("扫描失败：" + err.message, true);
-  } finally { scanButton.disabled = false; }
+    status((message ? message + " · " : "") + "扫描失败：" + err.message, true);
+  } finally { scanButton.disabled = alignLevels.disabled = false; }
 }
-document.querySelector("#align-levels").onchange = () => preview();
+alignLevels.onchange = () => preview();
 scanButton.onclick = () => scan();
 applyButton.onclick = async () => {
-  const args = {mappings:mappings(), delete_original:document.querySelector("#chk-delete").checked};
+  const args = {mappings:mappings(), delete_original:deleteOriginal.checked};
   applyButton.disabled = scanButton.disabled = true;
-  tbody.inert = true;
+  tbody.inert = alignLevels.disabled = deleteOriginal.disabled = true;
+  status("正在应用映射并转换…", false, true);
   try {
     const result = await api.run("apply_tag_mapping", args);
     await scan("已转换 " + result.converted + " 个，删除原件 " + result.deleted + " 个，待确认 " + result.review + " 个");
@@ -157,6 +164,6 @@ applyButton.onclick = async () => {
     status("转换失败：" + err.message, true);
     scanButton.disabled = false;
     applyButton.disabled = false;
-  } finally { tbody.inert = false; }
+  } finally { tbody.inert = alignLevels.disabled = deleteOriginal.disabled = false; }
 };
 scan();

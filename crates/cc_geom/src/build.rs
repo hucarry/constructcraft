@@ -508,6 +508,46 @@ impl ModelGeometry {
         total
     }
 
+    /// Fit nearly flush cutter sides to the planes of a straight wall for
+    /// subtraction only. Imported faces within the SKP weld grid may differ
+    /// enough to leave a full-height film that flickers when selected.
+    fn flush_wall_cutter<'a>(wall: Option<&WallGeom>, cutter: &'a [Vec<DVec3>]) -> std::borrow::Cow<'a, [Vec<DVec3>]> {
+        const TOL: f64 = 1e-5;
+        let Some(w) = wall.filter(|w| !w.is_curved() && w.slant == 0.0) else {
+            return std::borrow::Cow::Borrowed(cutter);
+        };
+        let across = |p: DVec3| (p.truncate() - w.origin).dot(w.normal);
+        let (lo, hi) = cutter
+            .iter()
+            .flatten()
+            .map(|p| across(*p))
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
+        if hi - lo <= 2.0 * TOL || hi <= -w.half || lo >= w.half {
+            return std::borrow::Cow::Borrowed(cutter);
+        }
+        let left = lo + w.half;
+        let right = w.half - hi;
+        let extend_lo = if left > 0.0 && left <= TOL { left } else { 0.0 };
+        let extend_hi = if right > 0.0 && right <= TOL { right } else { 0.0 };
+        if extend_lo == 0.0 && extend_hi == 0.0 {
+            return std::borrow::Cow::Borrowed(cutter);
+        }
+        let normal = w.normal.extend(0.0);
+        std::borrow::Cow::Owned(
+            cutter
+                .iter()
+                .map(|face| {
+                    face.iter()
+                        .map(|&p| {
+                            let f = (across(p) - lo) / (hi - lo);
+                            p + normal * (f * extend_hi - (1.0 - f) * extend_lo)
+                        })
+                        .collect()
+                })
+                .collect(),
+        )
+    }
+
     /// Subtract the original cutter meshes from each target's remaining mesh.
     /// Capped wall meshes allow solid subtraction at wall junctions.
     fn apply_joins(&mut self, project: &Project) {
@@ -541,7 +581,13 @@ impl ModelGeometry {
                     if !crate::csg::bounds_overlap(&body, cutter) {
                         continue;
                     }
-                    let Some(rest) = crate::csg::subtract(&body, cutter) else { continue };
+                    let cutter_wall = self.walls.get(&cut).filter(|_| {
+                        project
+                            .element(cutting)
+                            .is_some_and(|e| matches!(e.category(), Category::Beam | Category::Column))
+                    });
+                    let fitted = Self::flush_wall_cutter(cutter_wall, cutter);
+                    let Some(rest) = crate::csg::subtract(&body, &fitted) else { continue };
                     let mut result = Solid::new(cut, solid.category, solid.color);
                     result.add_polygons(rest);
                     let volume = result.volume();

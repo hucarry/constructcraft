@@ -108,14 +108,6 @@ local function native_plan(project,e,options)
   return goal
 end
 
-function M.apply(project,e,options)
-  local goal,reason=native_plan(project,e,options)
-  if goal and goal.changed then
-    ccad.run("element_set",{id=e.id,level=goal.level~=e.level.id and goal.level or nil,params=goal.patch})
-  end
-  return goal,reason
-end
-
 local function batch(args,apply)
   local project=M.project()
   local wanted={}

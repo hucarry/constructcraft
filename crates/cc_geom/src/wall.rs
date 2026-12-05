@@ -1650,7 +1650,11 @@ impl WallGeom {
             let n3 = DVec3::new(n.x, n.y, 0.0);
             let (at_r, at_l) = (self.intervals_at(col, ur), self.intervals_at(col, ul));
             for (&(br, tr), &(bl, tl)) in at_r.iter().zip(&at_l) {
-                s.faces.extend(slanted(ur, -h, ul, h, (br, bl), (tr, tl), n3));
+                if outward < 0.0 {
+                    s.faces.extend(slanted(ul, h, ur, -h, (bl, br), (tl, tr), n3));
+                } else {
+                    s.faces.extend(slanted(ur, -h, ul, h, (br, bl), (tr, tl), n3));
+                }
             }
         };
         if !self.start_joined

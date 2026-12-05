@@ -242,6 +242,7 @@ registry![
         wall_opening::WallOpeningTypeCreate,
         wall_opening::WallOpeningCreate,
         wall_opening::WallOpeningSet,
+        wall_opening::WallMergeOpeningBand,
         create::FloorCreate,
         create::FloorOpeningAdd,
         create::FloorOpeningRemove,

@@ -109,7 +109,7 @@ function M.existing_hosts(project_levels)
           x=p.start[1],y=p.start[2],ux=dx/len,uy=dy/len,length=len,thickness=e.derived.thickness,occupied={},
           level_z=project_levels.by_id[e.level.id].elevation,
           band_ok=not e.pinned and e.group==ccad.null and e.design_option==ccad.null,
-          type_id=e.type.id,phase=e.phase_created.id,demolished=e.phase_demolished}
+          structural=p.structural,room_bounding=p.room_bounding,type_id=e.type.id,phase=e.phase_created.id,demolished=e.phase_demolished}
         table.insert(hosts,host)
         by_id[e.id]=host
       end
@@ -127,7 +127,7 @@ function M.existing_hosts(project_levels)
           types[id]={w=w,h=h}
         end
         local t=types[id]
-        table.insert(host.occupied,{offset=e.params.offset,sill=e.params.sill_height,width=t.w,height=t.h})
+        table.insert(host.occupied,{id=e.id,category=category,type_name=e.type.name,offset=e.params.offset,sill=e.params.sill_height,width=t.w,height=t.h})
       end
     end
   end
@@ -145,20 +145,23 @@ function M.planned_host(task,catalog,project_levels)
   host.thickness = 0
   for _,layer in ipairs(layers) do host.thickness=host.thickness+layer.thickness end
   host.band_ok,host.type_plan=true,task.plan
+  host.type_id=task.plan.id
+  host.structural=task.structural
+  host.room_bounding=true
   host.occupied,host.source = {},task.elem.id
   return host
 end
 
 -- An imported clear opening can be bounded by a sill wall and a lintel wall
--- of exactly the span of the frame. Grow the sill wall into that void and
--- let its native window cut it, retaining both original wall identities.
+-- spanning the frame. The lower wall becomes the full-height host. The
+-- native opening removes the void and the redundant upper wall is merged.
 local function existing_gap(task,frame,hosts)
   local bottom,top
   local tolerance=0.00051 -- dimensions of matched types are rounded to millimeters
   for _,h in ipairs(hosts) do
     local cx,cy=h.x+h.ux*h.length/2,h.y+h.uy*h.length/2
     local dx,dy=frame.x-cx,frame.y-cy
-    if h.band_ok and math.abs(h.length-task.plan.width)<=tolerance
+    if h.band_ok and not h.reserved and math.abs(h.length-task.plan.width)<=tolerance
         and math.abs(frame.ux*h.uy-frame.uy*h.ux)<0.0001
         and math.abs(dx*h.ux+dy*h.uy)<=tolerance
         and math.abs(dx*h.uy-dy*h.ux)<=h.thickness/2+tolerance then
@@ -189,16 +192,20 @@ local function existing_gap(task,frame,hosts)
         end
       end
     end
-    return {host=top,gap=true,lower_lintel=true,offset=top.length/2,sill=0,
-      width=task.plan.width,height=task.plan.height,host_base=frame.base-top.level_z,host_height=top.base+top.height-frame.base}
+    local base=math.min(top.level_z,frame.base)
+    return {host=top,gap=true,lower_lintel=true,offset=top.length/2,sill=frame.base-base,
+      width=task.plan.width,height=task.plan.height,host_base=base-top.level_z,host_height=top.base+top.height-base}
   end
   if not bottom or #bottom.occupied>0 then return nil end
+  if bottom.level~=top.level or bottom.structural~=top.structural or bottom.room_bounding~=top.room_bounding or
+      not ((bottom.type_id and bottom.type_id==top.type_id) or (bottom.type_plan and bottom.type_plan==top.type_plan))
+      or math.abs(bottom.ux-top.ux)+math.abs(bottom.uy-top.uy)>0.0001 then return nil end
   if bottom.phase~=top.phase or bottom.demolished~=top.demolished
       or math.abs(bottom.thickness-top.thickness)>tolerance then return nil end
   local dx=top.x+top.ux*top.length/2-bottom.x-bottom.ux*bottom.length/2
   local dy=top.y+top.uy*top.length/2-bottom.y-bottom.uy*bottom.length/2
   if math.abs(dx)>tolerance or math.abs(dy)>tolerance then return nil end
-  return {host=bottom, gap=true, offset=bottom.length/2, sill=frame.base-bottom.base,
+  return {host=bottom,upper=top, gap=true, offset=bottom.length/2, sill=frame.base-bottom.base,
     width=task.plan.width,height=task.plan.height, host_height=top.base-bottom.base}
 end
 
@@ -224,6 +231,9 @@ function M.place(opening,type_id,category)
   local placed=ccad.run(command,{wall=h.id,type=type_id,offset=opening.offset+padding,sill=opening.sill})
   ccad.run("element_set",{id=h.id,params={start=a,["end"]=b}})
   ccad.run("element_set",{id=placed.id,params={offset=opening.offset}})
+  if opening.upper then
+    ccad.run("wall_merge_opening_band",{opening=placed.id,upper=opening.upper.id})
+  end
   return placed
 end
 
@@ -236,7 +246,7 @@ function M.locate(task, hosts,project_levels)
     local u=dx*host.ux+dy*host.uy
     local distance=math.abs(dx*host.uy-dy*host.ux)
     local sill=frame.base-host.base
-    if math.abs(frame.ux*host.ux+frame.uy*host.uy)>=math.cos(math.rad(5))
+    if not host.reserved and math.abs(frame.ux*host.ux+frame.uy*host.uy)>=math.cos(math.rad(5))
         and distance <= host.thickness/2 + 0.02 and u-task.plan.width/2 >= 0.01
         and u+task.plan.width/2 <= host.length-0.01 and sill >= -0.00001
         and sill+task.plan.height <= host.height+0.00001 then
@@ -254,8 +264,49 @@ function M.locate(task, hosts,project_levels)
       return nil,"宿主墙上的已有或待建洞口与此构件冲突"
     end
   end
+  if match.upper then match.upper.reserved=true end
   table.insert(match.host.occupied,match)
   return match
+end
+
+-- Only upgrade full-width openings created by this mapper. Native walls and
+-- beams sharing the head elevation alone are insufficient evidence.
+function M.merge_previous(project_levels)
+  local hosts=M.existing_hosts(project_levels)
+  local merged,review,grounded=0,0,0
+  local tol=0.00051
+  for _,lower in ipairs(hosts) do
+    for _,o in ipairs(lower.occupied) do
+      if lower.band_ok and #lower.occupied==1 and o.category=="door" and o.width
+          and o.type_name:find(" · SU 原门",1,true) and math.abs(lower.length-o.width)<=tol
+          and math.abs(o.offset-lower.length/2)<=tol and math.abs(o.sill)<=tol and lower.base>lower.level_z+tol then
+        local dz=lower.base-lower.level_z
+        local wall=ccad.run("element_get",{id=lower.id})
+        ccad.run("element_set",{id=lower.id,params={base_offset=0,height=wall.derived.height+dz}})
+        ccad.run("element_set",{id=o.id,params={sill_height=o.sill+dz}})
+        lower.base,lower.height,o.sill=lower.level_z,lower.height+dz,o.sill+dz
+        grounded=grounded+1
+      end
+      if lower.band_ok and o.width and o.height and (o.type_name:find(" · SU 原窗",1,true)
+          or o.type_name:find(" · SU 原门",1,true)) and math.abs(lower.length-o.width)<=tol
+          and math.abs(o.offset-lower.length/2)<=tol and math.abs(o.sill+o.height-lower.height)<=tol then
+        local candidates={}
+        for _,upper in ipairs(hosts) do
+          if upper.id~=lower.id and not upper.reserved and upper.level==lower.level
+              and math.abs(upper.base-lower.base-lower.height)<=tol
+              and math.abs(upper.x-lower.x)<=tol and math.abs(upper.y-lower.y)<=tol
+              and math.abs(upper.ux-lower.ux)+math.abs(upper.uy-lower.uy)<0.0001
+              and math.abs(upper.length-lower.length)<=tol then table.insert(candidates,upper) end
+        end
+        if #candidates==1 then
+          local upper=candidates[1]
+          local ok=pcall(ccad.run,"wall_merge_opening_band",{opening=o.id,upper=upper.id})
+          if ok then upper.reserved=true; merged=merged+1 else review=review+1 end
+        elseif #candidates>1 then review=review+1 end
+      end
+    end
+  end
+  return {merged=merged,review=review,doors_to_level=grounded}
 end
 
 return M
