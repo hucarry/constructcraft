@@ -579,12 +579,27 @@ impl Command for SkpImport {
             let mut elements = Vec::with_capacity(placements.len());
             for p in &placements {
                 let Some(&type_id) = types.get(p.ty) else { continue };
+                let properties = if p.layer.trim().is_empty() {
+                    Vec::new()
+                } else {
+                    vec![cc_core::properties::PropertySet {
+                        name: "SketchUp".to_string(),
+                        quantities: false,
+                        properties: vec![cc_core::properties::Property {
+                            name: "Tag".to_string(),
+                            value: cc_core::properties::PropertyValue::Single(Some(cc_core::properties::IfcValue {
+                                measure: "IFCLABEL".to_string(),
+                                value: cc_core::properties::Atom::Text(p.layer.clone()),
+                            })),
+                        }],
+                    }]
+                };
                 let component = Component {
                     position: origin + rot * p.position,
                     rotation_deg: p.rotation_deg + turn,
                     base_offset: p.z,
                     overrides: Default::default(),
-                    properties: Vec::new(),
+                    properties,
                     system: None,
                     ..Default::default()
                 };

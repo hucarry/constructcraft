@@ -1,0 +1,18 @@
+version = 1
+
+[[tabs]]
+id = "skp_bim"
+label = "SU 导入增强"
+order = 25
+
+[[tabs.panels]]
+id = "tag_map_panel"
+label = "标签与族映射"
+
+[[tabs.panels.items]]
+id = "open_mapper_btn"
+kind = "button"
+size = "large"
+label = "SU 标签映射"
+command = "open_mapper"
+tooltip = "扫描已导入的 SketchUp 模型标签，自动/手动映射到原生墙柱梁板或族类型"

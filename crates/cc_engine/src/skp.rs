@@ -33,12 +33,13 @@ pub struct SkpType {
 
 /// An element placing `types[ty]`, in meters and degrees, before the
 /// import's own move and rotation.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct SkpPlacement {
     pub ty: usize,
     pub position: DVec2,
     pub z: f64,
     pub rotation_deg: f64,
+    pub layer: String,
 }
 
 /// What a file becomes: types, placements and the materials they use.
@@ -313,7 +314,13 @@ impl<'a> Converter<'a> {
         self.faces(root, DMat4::from_scale(DVec3::splat(INCH)), None, &mut loose)?;
         if let Some(def) = self.definition(loose_name, loose) {
             let ty = self.add_type(loose_name.to_string(), def)?;
-            self.out.placements.push(SkpPlacement { ty, position: DVec2::ZERO, z: 0.0, rotation_deg: 0.0 });
+            self.out.placements.push(SkpPlacement {
+                ty,
+                position: DVec2::ZERO,
+                z: 0.0,
+                rotation_deg: 0.0,
+                layer: String::new(),
+            });
         }
         for instance in &root.instances {
             if instance.hidden || self.layer_hidden(&instance.layer) {
@@ -361,6 +368,7 @@ impl<'a> Converter<'a> {
                 position: t.truncate(),
                 z: t.z,
                 rotation_deg: angle.to_degrees(),
+                layer: instance.layer.clone(),
             });
         }
         Ok(self.out)

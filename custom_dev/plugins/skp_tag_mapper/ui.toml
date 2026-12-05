@@ -1,0 +1,8 @@
+version = 1
+
+[[panels]]
+command = "open_mapper"
+title = "SketchUp 标签 ↔ 族映射"
+entry = "ui/index.html"
+width = 720
+height = 680

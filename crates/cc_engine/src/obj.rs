@@ -392,6 +392,7 @@ pub fn convert(text: &str, dir: Option<&Path>, frame: Frame, name: &str, merge: 
             position: DVec2::new(origin.x, origin.y),
             z: origin.z,
             rotation_deg: 0.0,
+            layer: String::new(),
         });
     }
     Ok(out)

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SketchUp 标签 ↔ 族映射</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>SU 标签 ↔ 族/类型映射</h1>
+      <p>自动识别或手动一一对应 SketchUp 标签到软件原生构件或族类型</p>
+    </div>
+    <button id="btn-scan">重新扫描模型</button>
+  </header>
+
+  <main class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>SU 标签 (Tag)</th>
+          <th>数量</th>
+          <th>参考尺寸 (m)</th>
+          <th>目标类别 (自动/手动)</th>
+          <th>对应族类型 (Type)</th>
+        </tr>
+      </thead>
+      <tbody id="mapping-body">
+        <tr><td colspan="5" class="empty">正在扫描当前项目中的 SketchUp 构件...</td></tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer class="footer">
+    <label class="checkbox">
+      <input id="chk-delete" type="checkbox" checked>
+      <span>转换后删除原 SU 网格构件（支持 Ctrl+Z 撤销）</span>
+    </label>
+    <div class="actions">
+      <span id="status" class="status" aria-live="polite"></span>
+      <button id="btn-apply" class="primary">应用映射并转换</button>
+    </div>
+  </footer>
+</body>
+</html>
