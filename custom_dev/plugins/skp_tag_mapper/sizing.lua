@@ -1,4 +1,5 @@
 -- Resolve native construction types without editing the project during preview.
+local column_outline = require("column_outline")
 local M = {}
 
 local function mm(value)
@@ -128,6 +129,59 @@ local function plan_type(c, base, rows, a, b, index)
   return plan
 end
 
+local function matches_column(c, candidate, outline, material)
+  local p=candidate.params
+  if not p.profile then return false end
+  local section=profile(c,p.profile)
+  if section.material ~= material or not section.outline or #section.outline.holes > 0 then return false end
+  local pts={}
+  local angle=math.rad(p.profile_rotation_deg or 0)
+  for _,v in ipairs(section.outline.outer) do
+    local x,y=v[1],v[2]
+    if p.profile_mirror then x=-x end
+    table.insert(pts,{x*math.cos(angle)-y*math.sin(angle),x*math.sin(angle)+y*math.cos(angle)})
+  end
+  return column_outline.key(pts)==outline.key
+end
+
+local function column_plan(c,base,rows,box,mode)
+  local outline=box.outline
+  local geometry=column_outline.describe(outline)
+  local kind=({concrete_l="L 形柱",concrete_t="T 形柱",sketch="多边形柱"})[geometry.shape]
+  local spec=kind .. " " .. label(mm(box.dx),mm(box.dy))
+  if geometry.params then
+    spec=spec .. " · 肢厚 " .. label(mm(geometry.params.bw),mm(geometry.params.hf))
+  end
+  if mode=="type" then return {action="reuse",id=base.id,name=base.name,source=spec} end
+  if math.max(box.dx,box.dy)>10 then return {reason="截面超出支持的尺寸范围",source=spec} end
+  local material=profile(c,base.params.profile).material
+  local function construction(t)
+    local p=copy(t.params)
+    p.profile_rotation_deg,p.profile_mirror=nil,nil
+    return signature(p,"column")
+  end
+  local params=construction(base)
+  local identity=ccad.json.encode(base.info)
+  local design=ccad.json.encode({"polygon",outline.key,material,params,identity})
+  if c.designs[design] then return c.designs[design] end
+  for _,row in ipairs(rows) do
+    local candidate=c.types[row.id]
+    if construction(candidate)==params and ccad.json.encode(candidate.info)==identity
+        and matches_column(c,candidate,outline,material) then
+      return {action="reuse",id=row.id,name=row.name,source=spec}
+    end
+  end
+  if material~="concrete" then geometry={shape="sketch",rotation=0} end
+  local stem=base.name .. " · SU " .. spec
+  local name,n=stem,2
+  while c.names[name] do name=stem .. " (" .. n .. ")"; n=n+1 end
+  c.names[name]=true
+  local plan={action="create",name=name,base=base.id,source=spec,material=material,
+    geometry=geometry,outline=outline}
+  c.designs[design]=plan
+  return plan
+end
+
 function M.resolve(c, rule, box)
   local cat = rule.target_category
   local rows = M.types(c, cat)
@@ -139,6 +193,7 @@ function M.resolve(c, rule, box)
   if not selected then return {reason="请选择有效的基础类型"} end
   if not box then return {reason="缺少可测量的网格"} end
   if cat == "component" then return {action="reuse", id=selected.id, name=selected.name} end
+  if cat=="column" and box.outline then return column_plan(c,c.types[selected.id],rows,box,rule.size_mode) end
   if not box.rectangular then return {reason="斜向、开洞或非矩形网格，需核对几何"} end
   local a,b = part_size(cat,box)
   if rule.size_mode == "type" then
@@ -153,7 +208,33 @@ end
 function M.materialize(c, plan)
   if plan.id then return plan.id end
   local patch = plan.patch
-  if plan.material then
+  if plan.outline then
+    local geometry=plan.geometry
+    local args={material=plan.material,shape=geometry.shape,params=geometry.params}
+    if geometry.shape=="sketch" then
+      args.curves={}
+      local points=plan.outline.points
+      for i,p in ipairs(points) do
+        table.insert(args.curves,{kind="line",start=p,["end"]=points[i % #points+1]})
+      end
+    end
+    local id
+    for _,row in ipairs(ccad.run("profiles_list",{material=plan.material,shape=geometry.shape})) do
+      local s=profile(c,row.name)
+      if geometry.shape=="sketch" then
+        if s.outline and #s.outline.holes==0 and column_outline.key(s.outline.outer)==plan.outline.key then id=s.id end
+      else
+        local fits=true
+        for k,v in pairs(geometry.params) do
+          if math.abs(s.params[k]-v)>0.000005 then fits=false end
+        end
+        if fits then id=s.id end
+      end
+      if id then break end
+    end
+    patch={profile=id or ccad.run("profile_create",args).id,
+      profile_rotation_deg=geometry.rotation,profile_mirror=false}
+  elseif plan.material then
     local profile_id
     for _, s in ipairs(ccad.run("profiles_list", {shape="rect", material=plan.material})) do
       local details = profile(c, s.name)

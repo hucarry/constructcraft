@@ -1,15 +1,19 @@
 -- A mesh can be resized as a straight rectangular member only when its faces
 -- cover the six sides of its local bounding box. SKP rotations in plan live
 -- on the placement, while scale, mirror and tilt are baked into the mesh.
+local column_outline = require("column_outline")
+
 return function(def)
   local lo = {math.huge, math.huge, math.huge}
   local hi = {-math.huge, -math.huge, -math.huge}
   local meshes = {}
+  local mesh_only = true
   local rectangular = true
   for _, item in ipairs(def.items or {}) do
     if not item.plan_only then
       local mesh = item.shape.Mesh
       if not mesh or item.void then
+        mesh_only = false
         rectangular = false
       else
         meshes[#meshes + 1] = mesh
@@ -60,5 +64,6 @@ return function(def)
     end
   end
   return {min_x=lo[1], min_y=lo[2], min_z=lo[3], max_x=hi[1], max_y=hi[2], max_z=hi[3],
-    dx=size[1], dy=size[2], dz=size[3], rectangular=rectangular}
+    dx=size[1], dy=size[2], dz=size[3], rectangular=rectangular,
+    outline=mesh_only and not rectangular and column_outline.extract(meshes,lo,hi) or nil}
 end
