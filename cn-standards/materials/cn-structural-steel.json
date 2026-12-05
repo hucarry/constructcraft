@@ -1,0 +1,147 @@
+{
+  "format": 1,
+  "code": "CN-STRUCTURAL-STEEL",
+  "name": "中国国标结构钢 (GB/T 700, GB/T 1591)",
+  "region": "china",
+  "standard": "GB 50017-2017, GB/T 700-2006, GB/T 1591-2018",
+  "sources": [
+    "GB 50017-2017《钢结构设计标准》4.4.7: E = 206000 MPa, ν = 0.3, α = 1.2×10⁻⁵ /°C, ρ = 7850 kg/m³",
+    "GB/T 700-2006《碳素结构钢》Q235B (fy = 235 MPa, fu = 370 MPa)",
+    "GB/T 1591-2018《低合金高强度结构钢》Q355B/C/D, Q390B, Q420B, Q460C"
+  ],
+  "materials": [
+    {
+      "name": "结构钢 Q235B (GB/T 700)",
+      "names": {
+        "en": "Structural Steel Q235B (GB/T 700)",
+        "zh-CN": "结构钢 Q235B (GB/T 700)"
+      },
+      "class": "Metal",
+      "color": [154, 159, 165],
+      "description": "碳素结构钢 Q235B (fy = 235 MPa, fu = 370 MPa, t <= 16 mm)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 235.0,
+      "tensile_strength": 370.0
+    },
+    {
+      "name": "结构钢 Q355B (GB/T 1591)",
+      "names": {
+        "en": "Structural Steel Q355B (GB/T 1591)",
+        "zh-CN": "结构钢 Q355B (GB/T 1591)"
+      },
+      "class": "Metal",
+      "color": [142, 148, 156],
+      "description": "低合金高强度结构钢 Q355B (fy = 355 MPa, fu = 470 MPa, t <= 16 mm)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 355.0,
+      "tensile_strength": 470.0
+    },
+    {
+      "name": "结构钢 Q355C (GB/T 1591)",
+      "names": {
+        "en": "Structural Steel Q355C (GB/T 1591)",
+        "zh-CN": "结构钢 Q355C (GB/T 1591)"
+      },
+      "class": "Metal",
+      "color": [138, 144, 152],
+      "description": "低合金高强度结构钢 Q355C，0°C 冲击韧性 (fy = 355 MPa, fu = 470 MPa)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 355.0,
+      "tensile_strength": 470.0
+    },
+    {
+      "name": "结构钢 Q355D (GB/T 1591)",
+      "names": {
+        "en": "Structural Steel Q355D (GB/T 1591)",
+        "zh-CN": "结构钢 Q355D (GB/T 1591)"
+      },
+      "class": "Metal",
+      "color": [134, 140, 148],
+      "description": "低合金高强度结构钢 Q355D，-20°C 冲击韧性 (fy = 355 MPa, fu = 470 MPa)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 355.0,
+      "tensile_strength": 470.0
+    },
+    {
+      "name": "结构钢 Q390B (GB/T 1591)",
+      "names": {
+        "en": "Structural Steel Q390B (GB/T 1591)",
+        "zh-CN": "结构钢 Q390B (GB/T 1591)"
+      },
+      "class": "Metal",
+      "color": [128, 134, 142],
+      "description": "低合金高强度结构钢 Q390B (fy = 390 MPa, fu = 490 MPa)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 390.0,
+      "tensile_strength": 490.0
+    },
+    {
+      "name": "结构钢 Q420B (GB/T 1591)",
+      "names": {
+        "en": "Structural Steel Q420B (GB/T 1591)",
+        "zh-CN": "结构钢 Q420B (GB/T 1591)"
+      },
+      "class": "Metal",
+      "color": [122, 128, 136],
+      "description": "低合金高强度结构钢 Q420B (fy = 420 MPa, fu = 520 MPa)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 420.0,
+      "tensile_strength": 520.0
+    },
+    {
+      "name": "结构钢 Q460C (GB/T 1591)",
+      "names": {
+        "en": "Structural Steel Q460C (GB/T 1591)",
+        "zh-CN": "结构钢 Q460C (GB/T 1591)"
+      },
+      "class": "Metal",
+      "color": [116, 122, 130],
+      "description": "高强度结构钢 Q460C (fy = 460 MPa, fu = 550 MPa)",
+      "finish": "Satin",
+      "density": 7850.0,
+      "thermal_conductivity": 45.0,
+      "specific_heat": 470.0,
+      "thermal_expansion": 1.2e-05,
+      "youngs_modulus": 206000.0,
+      "poisson": 0.3,
+      "yield_strength": 460.0,
+      "tensile_strength": 550.0
+    }
+  ]
+}

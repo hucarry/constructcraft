@@ -1,0 +1,24 @@
+// 国标项目初始化：设置毫米单位 + 导入 5 个国标材质库 + 导入 3 个国标管材系列 + 创建 13 条国标线样式
+// 适用场景：每次「新建项目」后运行一次，快速配齐中国国标基础环境
+{"command": "units_set", "args": {"values": {"length": {"unit": "Millimeter", "decimals": 0, "symbol": false}}}}
+{"command": "material_library_import", "args": {"library": "CN-CONCRETE", "language": "zh-CN"}}
+{"command": "material_library_import", "args": {"library": "CN-STRUCTURAL-STEEL", "language": "zh-CN"}}
+{"command": "material_library_import", "args": {"library": "CN-REBAR", "language": "zh-CN"}}
+{"command": "material_library_import", "args": {"library": "CN-MASONRY-MORTAR", "language": "zh-CN"}}
+{"command": "material_library_import", "args": {"library": "CN-INSULATION-ENVELOPE", "language": "zh-CN"}}
+{"command": "pipe_series_import", "args": {"code": "CN-PPR-S32"}}
+{"command": "pipe_series_import", "args": {"code": "CN-PVCU-DR"}}
+{"command": "pipe_series_import", "args": {"code": "CN-GALV-STEEL"}}
+{"command": "line_style_create", "args": {"name": "GB-特粗实线 (0.70mm)", "weight": 0.70, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-粗实线 (0.50mm)", "weight": 0.50, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中粗实线 (0.35mm)", "weight": 0.35, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中实线 (0.25mm)", "weight": 0.25, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-细实线 (0.18mm)", "weight": 0.18, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-极细实线 (0.13mm)", "weight": 0.13, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中虚线 (0.25mm)", "weight": 0.25, "color": [0, 0, 0], "pattern": "dash"}}
+{"command": "line_style_create", "args": {"name": "GB-细虚线 (0.18mm)", "weight": 0.18, "color": [0, 0, 0], "pattern": "short_dash"}}
+{"command": "line_style_create", "args": {"name": "GB-粗点划线 (0.50mm)", "weight": 0.50, "color": [0, 0, 0], "pattern": "dash_dot"}}
+{"command": "line_style_create", "args": {"name": "GB-细点划线 (0.18mm)", "weight": 0.18, "color": [0, 0, 0], "pattern": "dash_dot"}}
+{"command": "line_style_create", "args": {"name": "GB-定位轴线 (红点划线)", "weight": 0.18, "color": [200, 30, 30], "pattern": "dash_dot"}}
+{"command": "line_style_create", "args": {"name": "GB-消防/红线 (0.35mm 红)", "weight": 0.35, "color": [210, 30, 30], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中心参考线 (灰点划线)", "weight": 0.15, "color": [128, 128, 128], "pattern": "dash_dot"}}

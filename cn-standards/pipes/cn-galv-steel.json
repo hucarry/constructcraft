@@ -1,0 +1,428 @@
+{
+    "format":  1,
+    "code":  "CN-GALV-STEEL",
+    "name":  "镀锌/焊接钢管 (GB/T 3091)",
+    "short":  "镀锌钢管",
+    "standard":  "GB/T 3091-2015",
+    "material":  "Steel",
+    "use":  "supply",
+    "joint":  "threaded",
+    "pressure":  "PN 16",
+    "sources":  [
+                    {
+                        "title":  "GB/T 3091-2015 低压流体输送用焊接钢管",
+                        "covers":  "pipe outside diameters and wall thickness (GB national standard)"
+                    }
+                ],
+    "pipes":  [
+                  {
+                      "size":  "DN15",
+                      "de":  21.3,
+                      "e":  2.8,
+                      "di":  15.7
+                  },
+                  {
+                      "size":  "DN20",
+                      "de":  26.9,
+                      "e":  2.8,
+                      "di":  21.3
+                  },
+                  {
+                      "size":  "DN25",
+                      "de":  33.7,
+                      "e":  3.2,
+                      "di":  27.3
+                  },
+                  {
+                      "size":  "DN32",
+                      "de":  42.4,
+                      "e":  3.5,
+                      "di":  35.4
+                  },
+                  {
+                      "size":  "DN40",
+                      "de":  48.3,
+                      "e":  3.5,
+                      "di":  41.3
+                  },
+                  {
+                      "size":  "DN50",
+                      "de":  60.3,
+                      "e":  3.8,
+                      "di":  52.7
+                  },
+                  {
+                      "size":  "DN65",
+                      "de":  76.1,
+                      "e":  4,
+                      "di":  68.1
+                  },
+                  {
+                      "size":  "DN80",
+                      "de":  88.9,
+                      "e":  4,
+                      "di":  80.9
+                  },
+                  {
+                      "size":  "DN100",
+                      "de":  114.3,
+                      "e":  4,
+                      "di":  106.3
+                  },
+                  {
+                      "size":  "DN125",
+                      "de":  140,
+                      "e":  4.5,
+                      "di":  131
+                  },
+                  {
+                      "size":  "DN150",
+                      "de":  168.3,
+                      "e":  4.5,
+                      "di":  159.3
+                  }
+              ],
+    "fittings":  [
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN15",
+                         "socket":  14,
+                         "z":  11.7,
+                         "od":  30.9
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN15",
+                         "socket":  14,
+                         "z":  5.3,
+                         "od":  30.9
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN15",
+                         "socket":  14,
+                         "z":  11.7,
+                         "z2":  11.7,
+                         "od":  30.9
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN15",
+                         "socket":  14,
+                         "z":  2,
+                         "od":  30.9
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN20",
+                         "socket":  17.5,
+                         "z":  14.8,
+                         "od":  36.5
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN20",
+                         "socket":  17.5,
+                         "z":  6.7,
+                         "od":  36.5
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN20",
+                         "socket":  17.5,
+                         "z":  14.8,
+                         "z2":  14.8,
+                         "od":  36.5
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN20",
+                         "socket":  17.5,
+                         "z":  2,
+                         "od":  36.5
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN25",
+                         "socket":  21.9,
+                         "z":  18.5,
+                         "od":  44.1
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN25",
+                         "socket":  21.9,
+                         "z":  8.4,
+                         "od":  44.1
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN25",
+                         "socket":  21.9,
+                         "z":  18.5,
+                         "z2":  18.5,
+                         "od":  44.1
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN25",
+                         "socket":  21.9,
+                         "z":  2,
+                         "od":  44.1
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN32",
+                         "socket":  27.6,
+                         "z":  23.3,
+                         "od":  53.4
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN32",
+                         "socket":  27.6,
+                         "z":  10.6,
+                         "od":  53.4
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN32",
+                         "socket":  27.6,
+                         "z":  23.3,
+                         "z2":  23.3,
+                         "od":  53.4
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN32",
+                         "socket":  27.6,
+                         "z":  2,
+                         "od":  53.4
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN40",
+                         "socket":  31.4,
+                         "z":  26.6,
+                         "od":  59.3
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN40",
+                         "socket":  31.4,
+                         "z":  12.1,
+                         "od":  59.3
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN40",
+                         "socket":  31.4,
+                         "z":  26.6,
+                         "z2":  26.6,
+                         "od":  59.3
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN40",
+                         "socket":  31.4,
+                         "z":  2,
+                         "od":  59.3
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN50",
+                         "socket":  39.2,
+                         "z":  33.2,
+                         "od":  71.9
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN50",
+                         "socket":  39.2,
+                         "z":  15.1,
+                         "od":  71.9
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN50",
+                         "socket":  39.2,
+                         "z":  33.2,
+                         "z2":  33.2,
+                         "od":  71.9
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN50",
+                         "socket":  39.2,
+                         "z":  2,
+                         "od":  71.9
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN65",
+                         "socket":  49.5,
+                         "z":  41.9,
+                         "od":  88.1
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN65",
+                         "socket":  49.5,
+                         "z":  19,
+                         "od":  88.1
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN65",
+                         "socket":  49.5,
+                         "z":  41.9,
+                         "z2":  41.9,
+                         "od":  88.1
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN65",
+                         "socket":  49.5,
+                         "z":  2,
+                         "od":  88.1
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN80",
+                         "socket":  57.8,
+                         "z":  48.9,
+                         "od":  100.9
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN80",
+                         "socket":  57.8,
+                         "z":  22.2,
+                         "od":  100.9
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN80",
+                         "socket":  57.8,
+                         "z":  48.9,
+                         "z2":  48.9,
+                         "od":  100.9
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN80",
+                         "socket":  57.8,
+                         "z":  2,
+                         "od":  100.9
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN100",
+                         "socket":  74.3,
+                         "z":  62.9,
+                         "od":  126.3
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN100",
+                         "socket":  74.3,
+                         "z":  28.6,
+                         "od":  126.3
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN100",
+                         "socket":  74.3,
+                         "z":  62.9,
+                         "z2":  62.9,
+                         "od":  126.3
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN100",
+                         "socket":  74.3,
+                         "z":  2,
+                         "od":  126.3
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN125",
+                         "socket":  91,
+                         "z":  77,
+                         "od":  153
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN125",
+                         "socket":  91,
+                         "z":  35,
+                         "od":  153
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN125",
+                         "socket":  91,
+                         "z":  77,
+                         "z2":  77,
+                         "od":  153
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN125",
+                         "socket":  91,
+                         "z":  2,
+                         "od":  153
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "DN150",
+                         "socket":  109.4,
+                         "z":  92.6,
+                         "od":  181.3
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "DN150",
+                         "socket":  109.4,
+                         "z":  42.1,
+                         "od":  181.3
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "DN150",
+                         "socket":  109.4,
+                         "z":  92.6,
+                         "z2":  92.6,
+                         "od":  181.3
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "DN150",
+                         "socket":  109.4,
+                         "z":  2,
+                         "od":  181.3
+                     }
+                 ]
+}

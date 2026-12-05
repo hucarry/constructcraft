@@ -36,7 +36,7 @@ pub struct MaterialLibrary {
     pub format: u64,
     pub code: String,
     pub name: String,
-    /// A [`Region`] code (`brazil`, `europe`, `us`), or empty.
+    /// A [`Region`] code, or empty for an international library.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub region: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -320,6 +320,41 @@ pub struct BuiltIn {
 
 /// Every built-in library file.
 pub const BUILT_IN: &[BuiltIn] = &[
+    BuiltIn {
+        code: "CN-CONCRETE",
+        name_key: "material-library-cn-concrete",
+        region: Some(Region::China),
+        file: "cn-concrete.json",
+        text: include_str!("../assets/materials/cn-concrete.json"),
+    },
+    BuiltIn {
+        code: "CN-STRUCTURAL-STEEL",
+        name_key: "material-library-cn-structural-steel",
+        region: Some(Region::China),
+        file: "cn-structural-steel.json",
+        text: include_str!("../assets/materials/cn-structural-steel.json"),
+    },
+    BuiltIn {
+        code: "CN-REBAR",
+        name_key: "material-library-cn-rebar",
+        region: Some(Region::China),
+        file: "cn-rebar.json",
+        text: include_str!("../assets/materials/cn-rebar.json"),
+    },
+    BuiltIn {
+        code: "CN-MASONRY-MORTAR",
+        name_key: "material-library-cn-masonry-mortar",
+        region: Some(Region::China),
+        file: "cn-masonry-mortar.json",
+        text: include_str!("../assets/materials/cn-masonry-mortar.json"),
+    },
+    BuiltIn {
+        code: "CN-INSULATION-ENVELOPE",
+        name_key: "material-library-cn-insulation-envelope",
+        region: Some(Region::China),
+        file: "cn-insulation-envelope.json",
+        text: include_str!("../assets/materials/cn-insulation-envelope.json"),
+    },
     BuiltIn {
         code: "BR-ACO-ESTRUTURAL",
         name_key: "material-library-br-aco-estrutural",

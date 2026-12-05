@@ -1,0 +1,12 @@
+// 一键生成 6m x 4m 标准样板间（含外墙、门、窗、楼板、坡屋顶、房间及剖面视图）
+{"command": "wall_create", "args": {"start": [0, 0], "end": [6, 0], "height": 3.0}}
+{"command": "wall_create", "args": {"start": [6, 0], "end": [6, 4], "height": 3.0}}
+{"command": "wall_create", "args": {"start": [6, 4], "end": [0, 4], "height": 3.0}}
+{"command": "wall_create", "args": {"start": [0, 4], "end": [0, 0], "height": 3.0}}
+{"command": "door_create", "args": {"point": [1.8, -0.3]}}
+{"command": "window_create", "args": {"point": [4.2, -0.3]}}
+{"command": "window_create", "args": {"point": [3.0, 4.3]}}
+{"command": "floor_create", "args": {"from_walls": true}}
+{"command": "roof_create", "args": {"from_walls": true, "overhang": 0.5}}
+{"command": "room_create", "args": {"point": [3.0, 2.0], "name": "标准样板间"}}
+{"command": "view_create", "args": {"kind": "section", "start": [-1, 2], "end": [7, 2], "name": "1-1 剖面"}}

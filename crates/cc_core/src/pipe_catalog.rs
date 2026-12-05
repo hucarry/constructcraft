@@ -14,17 +14,19 @@ pub enum Region {
     Brazil,
     Europe,
     Us,
+    China,
 }
 
 impl Region {
-    pub const ALL: [Region; 3] = [Self::Brazil, Self::Europe, Self::Us];
+    pub const ALL: [Region; 4] = [Self::China, Self::Brazil, Self::Europe, Self::Us];
 
-    /// `"brazil"`, `"europe"`, `"us"`.
+    /// `"brazil"`, `"europe"`, `"us"`, `"china"`.
     pub fn code(self) -> &'static str {
         match self {
             Self::Brazil => "brazil",
             Self::Europe => "europe",
             Self::Us => "us",
+            Self::China => "china",
         }
     }
 
@@ -34,6 +36,7 @@ impl Region {
             Self::Brazil => "pipe-region-brazil",
             Self::Europe => "pipe-region-europe",
             Self::Us => "pipe-region-us",
+            Self::China => "pipe-region-china",
         }
     }
 }
@@ -62,10 +65,31 @@ const fn built_in(
     BuiltIn { code, name_key, region, file, text }
 }
 
-use Region::{Brazil, Europe, Us};
+use Region::{Brazil, China, Europe, Us};
 
 /// Every built-in series file.
 pub const BUILT_IN: &[BuiltIn] = &[
+    built_in(
+        "CN-PPR-S32",
+        "pipe-series-cn-ppr-s32",
+        China,
+        "cn-ppr-s32.json",
+        include_str!("../assets/pipes/cn-ppr-s32.json"),
+    ),
+    built_in(
+        "CN-PVCU-DR",
+        "pipe-series-cn-pvcu-dr",
+        China,
+        "cn-pvcu-dr.json",
+        include_str!("../assets/pipes/cn-pvcu-dr.json"),
+    ),
+    built_in(
+        "CN-GALV-STEEL",
+        "pipe-series-cn-galv-steel",
+        China,
+        "cn-galv-steel.json",
+        include_str!("../assets/pipes/cn-galv-steel.json"),
+    ),
     built_in(
         "BR-COBRE-A",
         "pipe-series-br-cobre-a",
@@ -227,7 +251,7 @@ mod tests {
         let failures: Vec<String> =
             BUILT_IN.iter().filter_map(|b| read_series(b.text).err().map(|e| format!("{}: {e}", b.file))).collect();
         assert!(failures.is_empty(), "{failures:#?}");
-        assert_eq!(all().len(), 22);
+        assert_eq!(all().len(), BUILT_IN.len());
     }
 
     #[test]
@@ -242,6 +266,7 @@ mod tests {
                 Region::Brazil => "BR-",
                 Region::Europe => "EU-",
                 Region::Us => "US-",
+                Region::China => "CN-",
             };
             assert!(b.code.starts_with(prefix), "{}", b.code);
         }

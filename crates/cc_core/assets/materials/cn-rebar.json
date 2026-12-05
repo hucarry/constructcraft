@@ -1,0 +1,113 @@
+{
+    "format":  1,
+    "code":  "CN-REBAR",
+    "name":  "中国国标钢筋 (GB/T 1499, GB 50010)",
+    "region":  "china",
+    "standard":  "GB 50010-2010 (2015年版), GB/T 1499.1-2024, GB/T 1499.2-2024",
+    "sources":  [
+                    "GB 50010-2010《混凝土结构设计规范》表4.2.2-1 钢筋强度标准值 fyk, fstk; 表4.2.5 弹性模量 Es",
+                    "GB/T 1499.1 光圆钢筋 HPB300; GB/T 1499.2 带肋钢筋 HRB400 / HRB400E / HRB500 / HRB500E"
+                ],
+    "materials":  [
+                      {
+                          "name":  "钢筋 HPB300 (GB 50010)",
+                          "names":  {
+                                        "en":  "Rebar HPB300 (GB 50010)",
+                                        "zh-CN":  "钢筋 HPB300 (GB 50010)"
+                                    },
+                          "class":  "Metal",
+                          "color":  [
+                                        168,
+                                        172,
+                                        178
+                                    ],
+                          "description":  "热轧光圆钢筋 HPB300 (fyk = 300 MPa, fstk = 420 MPa, Es = 210000 MPa)",
+                          "density":  7850.0,
+                          "thermal_expansion":  1.2E-05,
+                          "youngs_modulus":  210000.0,
+                          "poisson":  0.3,
+                          "yield_strength":  300.0,
+                          "tensile_strength":  420.0
+                      },
+                      {
+                          "name":  "钢筋 HRB400 (GB 50010)",
+                          "names":  {
+                                        "en":  "Rebar HRB400 (GB 50010)",
+                                        "zh-CN":  "钢筋 HRB400 (GB 50010)"
+                                    },
+                          "class":  "Metal",
+                          "color":  [
+                                        132,
+                                        138,
+                                        146
+                                    ],
+                          "description":  "热轧带肋钢筋 HRB400 (fyk = 400 MPa, fstk = 540 MPa, Es = 200000 MPa)",
+                          "density":  7850.0,
+                          "thermal_expansion":  1.2E-05,
+                          "youngs_modulus":  200000.0,
+                          "poisson":  0.3,
+                          "yield_strength":  400.0,
+                          "tensile_strength":  540.0
+                      },
+                      {
+                          "name":  "抗震钢筋 HRB400E (GB/T 1499.2)",
+                          "names":  {
+                                        "en":  "Seismic Rebar HRB400E (GB/T 1499.2)",
+                                        "zh-CN":  "抗震钢筋 HRB400E (GB/T 1499.2)"
+                                    },
+                          "class":  "Metal",
+                          "color":  [
+                                        126,
+                                        132,
+                                        140
+                                    ],
+                          "description":  "抗震热轧带肋钢筋 HRB400E (fyk = 400 MPa, fstk = 540 MPa, Es = 200000 MPa)",
+                          "density":  7850.0,
+                          "thermal_expansion":  1.2E-05,
+                          "youngs_modulus":  200000.0,
+                          "poisson":  0.3,
+                          "yield_strength":  400.0,
+                          "tensile_strength":  540.0
+                      },
+                      {
+                          "name":  "钢筋 HRB500 (GB 50010)",
+                          "names":  {
+                                        "en":  "Rebar HRB500 (GB 50010)",
+                                        "zh-CN":  "钢筋 HRB500 (GB 50010)"
+                                    },
+                          "class":  "Metal",
+                          "color":  [
+                                        114,
+                                        120,
+                                        128
+                                    ],
+                          "description":  "高强热轧带肋钢筋 HRB500 (fyk = 500 MPa, fstk = 630 MPa, Es = 200000 MPa)",
+                          "density":  7850.0,
+                          "thermal_expansion":  1.2E-05,
+                          "youngs_modulus":  200000.0,
+                          "poisson":  0.3,
+                          "yield_strength":  500.0,
+                          "tensile_strength":  630.0
+                      },
+                      {
+                          "name":  "抗震钢筋 HRB500E (GB/T 1499.2)",
+                          "names":  {
+                                        "en":  "Seismic Rebar HRB500E (GB/T 1499.2)",
+                                        "zh-CN":  "抗震钢筋 HRB500E (GB/T 1499.2)"
+                                    },
+                          "class":  "Metal",
+                          "color":  [
+                                        108,
+                                        114,
+                                        122
+                                    ],
+                          "description":  "抗震高强热轧带肋钢筋 HRB500E (fyk = 500 MPa, fstk = 630 MPa, Es = 200000 MPa)",
+                          "density":  7850.0,
+                          "thermal_expansion":  1.2E-05,
+                          "youngs_modulus":  200000.0,
+                          "poisson":  0.3,
+                          "yield_strength":  500.0,
+                          "tensile_strength":  630.0
+                      }
+                  ]
+}

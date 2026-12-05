@@ -135,7 +135,11 @@ fn the_catalog_lists_built_in_series() {
     let mut s = Session::default();
     let all = run(&mut s, "pipe_catalog", json!({}));
     let series = all["series"].as_array().unwrap();
-    assert_eq!(series.len(), 22);
+    assert_eq!(series.len(), cc_core::pipe_catalog::BUILT_IN.len());
+    for code in ["CN-PPR-S32", "CN-PVCU-DR", "CN-GALV-STEEL"] {
+        let entry = series.iter().find(|s| s["code"] == code).unwrap_or_else(|| panic!("missing {code}"));
+        assert_eq!(entry["region"], "china", "{code}");
+    }
     let pn10 = series.iter().find(|x| x["code"] == json!("EU-PVCU-1452-PN10")).unwrap();
     assert_eq!((pn10["region"].clone(), pn10["use"].clone()), (json!("europe"), json!("supply")));
     assert!(pn10["sizes"].as_array().unwrap().contains(&json!("d63")));

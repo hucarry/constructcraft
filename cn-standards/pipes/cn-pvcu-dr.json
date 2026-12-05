@@ -1,0 +1,169 @@
+{
+    "format":  1,
+    "code":  "CN-PVCU-DR",
+    "name":  "PVC-U 建筑排水管 (GB/T 5836.1)",
+    "short":  "PVC-U 排水",
+    "standard":  "GB/T 5836.1-2018",
+    "material":  "PVC",
+    "use":  "drain",
+    "joint":  "solvent",
+    "pressure":  "Gravity",
+    "sources":  [
+                    {
+                        "title":  "GB/T 5836.1-2018 建筑排水用硬聚氯乙烯(PVC-U)管材",
+                        "covers":  "pipe outside diameters and wall thickness (GB national standard)"
+                    }
+                ],
+    "pipes":  [
+                  {
+                      "size":  "50 mm",
+                      "de":  50,
+                      "e":  2,
+                      "di":  46
+                  },
+                  {
+                      "size":  "75 mm",
+                      "de":  75,
+                      "e":  2.3,
+                      "di":  70.4
+                  },
+                  {
+                      "size":  "110 mm",
+                      "de":  110,
+                      "e":  3.2,
+                      "di":  103.6
+                  },
+                  {
+                      "size":  "160 mm",
+                      "de":  160,
+                      "e":  4,
+                      "di":  152
+                  }
+              ],
+    "fittings":  [
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "50 mm",
+                         "socket":  32.5,
+                         "z":  27.5,
+                         "od":  58
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "50 mm",
+                         "socket":  32.5,
+                         "z":  12.5,
+                         "od":  58
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "50 mm",
+                         "socket":  32.5,
+                         "z":  27.5,
+                         "z2":  27.5,
+                         "od":  58
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "50 mm",
+                         "socket":  32.5,
+                         "z":  2,
+                         "od":  58
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "75 mm",
+                         "socket":  48.8,
+                         "z":  41.2,
+                         "od":  83.6
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "75 mm",
+                         "socket":  48.8,
+                         "z":  18.8,
+                         "od":  83.6
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "75 mm",
+                         "socket":  48.8,
+                         "z":  41.2,
+                         "z2":  41.2,
+                         "od":  83.6
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "75 mm",
+                         "socket":  48.8,
+                         "z":  2,
+                         "od":  83.6
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "110 mm",
+                         "socket":  71.5,
+                         "z":  60.5,
+                         "od":  120.4
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "110 mm",
+                         "socket":  71.5,
+                         "z":  27.5,
+                         "od":  120.4
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "110 mm",
+                         "socket":  71.5,
+                         "z":  60.5,
+                         "z2":  60.5,
+                         "od":  120.4
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "110 mm",
+                         "socket":  71.5,
+                         "z":  2,
+                         "od":  120.4
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  90,
+                         "size":  "160 mm",
+                         "socket":  104,
+                         "z":  88,
+                         "od":  172
+                     },
+                     {
+                         "kind":  "elbow",
+                         "angle":  45,
+                         "size":  "160 mm",
+                         "socket":  104,
+                         "z":  40,
+                         "od":  172
+                     },
+                     {
+                         "kind":  "tee",
+                         "size":  "160 mm",
+                         "socket":  104,
+                         "z":  88,
+                         "z2":  88,
+                         "od":  172
+                     },
+                     {
+                         "kind":  "coupling",
+                         "size":  "160 mm",
+                         "socket":  104,
+                         "z":  2,
+                         "od":  172
+                     }
+                 ]
+}

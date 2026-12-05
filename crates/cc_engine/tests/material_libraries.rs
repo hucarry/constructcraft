@@ -14,8 +14,17 @@ fn the_catalog_lists_the_libraries_and_their_materials() {
     let mut s = Session::default();
     let all = run(&mut s, "material_catalog", json!({}));
     let codes: Vec<&str> = all["libraries"].as_array().unwrap().iter().map(|l| l["code"].as_str().unwrap()).collect();
-    assert_eq!(codes[..3], ["BR-ACO-ESTRUTURAL", "BR-ACO-ARMADURA", "BR-CONCRETO"]);
+    assert_eq!(codes.len(), cc_core::material_library::BUILT_IN.len());
+    let libraries = all["libraries"].as_array().unwrap();
+    let china_count = libraries.iter().take_while(|library| library["region"] == "china").count();
+    for code in ["CN-CONCRETE", "CN-STRUCTURAL-STEEL", "CN-REBAR", "CN-MASONRY-MORTAR", "CN-INSULATION-ENVELOPE"] {
+        assert!(codes[..china_count].contains(&code), "missing from the leading China group: {code}");
+    }
+    assert!(libraries[china_count..].iter().all(|library| library["region"] != "china"));
     for code in [
+        "BR-ACO-ESTRUTURAL",
+        "BR-ACO-ARMADURA",
+        "BR-CONCRETO",
         "PAINTS",
         "CERAMICS",
         "STONES",

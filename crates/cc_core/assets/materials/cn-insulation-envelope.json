@@ -1,0 +1,117 @@
+{
+    "format":  1,
+    "code":  "CN-INSULATION-ENVELOPE",
+    "name":  "中国建筑保温与围护材料 (GB 50176)",
+    "region":  "china",
+    "standard":  "GB 50176-2016",
+    "sources":  [
+                    "GB 50176-2016《民用建筑热工设计规范》附录B 常用保温隔热材料及防水材料热物理性能参数"
+                ],
+    "materials":  [
+                      {
+                          "name":  "模塑聚苯板 EPS (GB 50176)",
+                          "names":  {
+                                        "en":  "Expanded Polystyrene EPS (GB 50176)",
+                                        "zh-CN":  "模塑聚苯板 EPS (GB 50176)"
+                                    },
+                          "class":  "Insulation",
+                          "color":  [
+                                        242,
+                                        236,
+                                        206
+                                    ],
+                          "description":  "模塑聚苯乙烯泡沫塑料板 (EPS)，干密度 20 kg/m³，导热系数 0.039 W/(m·K)",
+                          "density":  20.0,
+                          "thermal_conductivity":  0.039,
+                          "specific_heat":  1380.0
+                      },
+                      {
+                          "name":  "挤塑聚苯板 XPS (GB 50176)",
+                          "names":  {
+                                        "en":  "Extruded Polystyrene XPS (GB 50176)",
+                                        "zh-CN":  "挤塑聚苯板 XPS (GB 50176)"
+                                    },
+                          "class":  "Insulation",
+                          "color":  [
+                                        196,
+                                        224,
+                                        240
+                                    ],
+                          "description":  "挤塑聚苯乙烯泡沫塑料板 (XPS)，干密度 35 kg/m³，导热系数 0.030 W/(m·K)",
+                          "density":  35.0,
+                          "thermal_conductivity":  0.03,
+                          "specific_heat":  1380.0
+                      },
+                      {
+                          "name":  "外墙用岩棉板 (GB 50176)",
+                          "names":  {
+                                        "en":  "Rock Wool Board (GB 50176)",
+                                        "zh-CN":  "外墙用岩棉板 (GB 50176)"
+                                    },
+                          "class":  "Insulation",
+                          "color":  [
+                                        174,
+                                        166,
+                                        128
+                                    ],
+                          "description":  "建筑外墙防火保温岩棉板（A级不燃），干密度 140 kg/m³，导热系数 0.040 W/(m·K)",
+                          "density":  140.0,
+                          "thermal_conductivity":  0.04,
+                          "specific_heat":  1220.0
+                      },
+                      {
+                          "name":  "硬质聚氨酯泡沫 PUR (GB 50176)",
+                          "names":  {
+                                        "en":  "Rigid Polyurethane Foam PUR (GB 50176)",
+                                        "zh-CN":  "硬质聚氨酯泡沫 PUR (GB 50176)"
+                                    },
+                          "class":  "Insulation",
+                          "color":  [
+                                        235,
+                                        214,
+                                        150
+                                    ],
+                          "description":  "硬质聚氨酯泡沫保温材料 (PUR)，干密度 35 kg/m³，导热系数 0.024 W/(m·K)",
+                          "density":  35.0,
+                          "thermal_conductivity":  0.024,
+                          "specific_heat":  1380.0
+                      },
+                      {
+                          "name":  "SBS 改性沥青防水卷材 (GB 50176)",
+                          "names":  {
+                                        "en":  "SBS Modified Bitumen Waterproof Membrane (GB 50176)",
+                                        "zh-CN":  "SBS 改性沥青防水卷材 (GB 50176)"
+                                    },
+                          "class":  "Plastic",
+                          "color":  [
+                                        54,
+                                        54,
+                                        56
+                                    ],
+                          "description":  "屋面/地下室常用防水卷材，密度 1100 kg/m³，导热系数 0.17 W/(m·K)",
+                          "density":  1100.0,
+                          "thermal_conductivity":  0.17,
+                          "specific_heat":  1460.0
+                      },
+                      {
+                          "name":  "平板玻璃 (GB 50176)",
+                          "names":  {
+                                        "en":  "Float Glass (GB 50176)",
+                                        "zh-CN":  "平板玻璃 (GB 50176)"
+                                    },
+                          "class":  "Glass",
+                          "color":  [
+                                        186,
+                                        224,
+                                        236
+                                    ],
+                          "description":  "门窗幕墙用普通平板玻璃，密度 2500 kg/m³，导热系数 0.76 W/(m·K)",
+                          "finish":  "Polished",
+                          "density":  2500.0,
+                          "thermal_conductivity":  0.76,
+                          "specific_heat":  840.0,
+                          "youngs_modulus":  70000.0,
+                          "poisson":  0.22
+                      }
+                  ]
+}

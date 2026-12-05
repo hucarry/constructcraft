@@ -1,0 +1,16 @@
+// GB/T 50001-2017 《房屋建筑制图统一标准》常用国标线样式预设
+// 在软件内可通过「管理 -> 宏」运行本文件，或用命令行：
+// ccad -p 你的项目.ccad --save script cn-standards/line-styles/gb-50001-line-styles.ccmacro
+{"command": "line_style_create", "args": {"name": "GB-特粗实线 (0.70mm)", "weight": 0.70, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-粗实线 (0.50mm)", "weight": 0.50, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中粗实线 (0.35mm)", "weight": 0.35, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中实线 (0.25mm)", "weight": 0.25, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-细实线 (0.18mm)", "weight": 0.18, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-极细实线 (0.13mm)", "weight": 0.13, "color": [0, 0, 0], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中虚线 (0.25mm)", "weight": 0.25, "color": [0, 0, 0], "pattern": "dash"}}
+{"command": "line_style_create", "args": {"name": "GB-细虚线 (0.18mm)", "weight": 0.18, "color": [0, 0, 0], "pattern": "short_dash"}}
+{"command": "line_style_create", "args": {"name": "GB-粗点划线 (0.50mm)", "weight": 0.50, "color": [0, 0, 0], "pattern": "dash_dot"}}
+{"command": "line_style_create", "args": {"name": "GB-细点划线 (0.18mm)", "weight": 0.18, "color": [0, 0, 0], "pattern": "dash_dot"}}
+{"command": "line_style_create", "args": {"name": "GB-定位轴线 (红点划线)", "weight": 0.18, "color": [200, 30, 30], "pattern": "dash_dot"}}
+{"command": "line_style_create", "args": {"name": "GB-消防/红线 (0.35mm 红)", "weight": 0.35, "color": [210, 30, 30], "pattern": "solid"}}
+{"command": "line_style_create", "args": {"name": "GB-中心参考线 (灰点划线)", "weight": 0.15, "color": [128, 128, 128], "pattern": "dash_dot"}}

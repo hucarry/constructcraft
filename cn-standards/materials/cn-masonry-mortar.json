@@ -1,0 +1,117 @@
+{
+  "format": 1,
+  "code": "CN-MASONRY-MORTAR",
+  "name": "中国砌体与砂浆 (GB 50176)",
+  "region": "china",
+  "standard": "GB 50176-2016, GB 50003-2011",
+  "sources": [
+    "GB 50176-2016《民用建筑热工设计规范》附录B 常用建筑材料热物理性能计算参数",
+    "GB 50003-2011《砌体结构设计规范》"
+  ],
+  "materials": [
+    {
+      "name": "烧结普通砖砌体 (GB 50176)",
+      "names": {
+        "en": "Fired Clay Solid Brick Masonry (GB 50176)",
+        "zh-CN": "烧结普通砖砌体 (GB 50176)"
+      },
+      "class": "Masonry",
+      "color": [174, 96, 72],
+      "description": "烧结粘土普通砖砌体，干密度 1800 kg/m³，导热系数 0.81 W/(m·K)",
+      "density": 1800.0,
+      "thermal_conductivity": 0.81,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "烧结多孔砖砌体 (GB 50176)",
+      "names": {
+        "en": "Fired Perforated Brick Masonry (GB 50176)",
+        "zh-CN": "烧结多孔砖砌体 (GB 50176)"
+      },
+      "class": "Masonry",
+      "color": [182, 108, 82],
+      "description": "烧结多孔砖砌体，干密度 1400 kg/m³，导热系数 0.58 W/(m·K)",
+      "density": 1400.0,
+      "thermal_conductivity": 0.58,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "蒸压加气混凝土砌块 B05 (GB 50176)",
+      "names": {
+        "en": "Autoclaved Aerated Concrete Block B05 (GB 50176)",
+        "zh-CN": "蒸压加气混凝土砌块 B05 (GB 50176)"
+      },
+      "class": "Masonry",
+      "color": [224, 224, 218],
+      "description": "蒸压加气混凝土砌块 B05 级，干密度 500 kg/m³，导热系数 0.14 W/(m·K)",
+      "density": 500.0,
+      "thermal_conductivity": 0.14,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "蒸压加气混凝土砌块 B06 (GB 50176)",
+      "names": {
+        "en": "Autoclaved Aerated Concrete Block B06 (GB 50176)",
+        "zh-CN": "蒸压加气混凝土砌块 B06 (GB 50176)"
+      },
+      "class": "Masonry",
+      "color": [216, 216, 210],
+      "description": "蒸压加气混凝土砌块 B06 级（常用填充墙），干密度 600 kg/m³，导热系数 0.16 W/(m·K)",
+      "density": 600.0,
+      "thermal_conductivity": 0.16,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "蒸压加气混凝土板 ALC (GB 50176)",
+      "names": {
+        "en": "ALC Wall Panel (GB 50176)",
+        "zh-CN": "蒸压加气混凝土板 ALC (GB 50176)"
+      },
+      "class": "Masonry",
+      "color": [220, 222, 218],
+      "description": "蒸压轻质加气混凝土隔墙板 ALC，干密度 600 kg/m³，导热系数 0.16 W/(m·K)",
+      "density": 600.0,
+      "thermal_conductivity": 0.16,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "水泥砂浆 (GB 50176)",
+      "names": {
+        "en": "Cement Mortar (GB 50176)",
+        "zh-CN": "水泥砂浆 (GB 50176)"
+      },
+      "class": "Mortar",
+      "color": [188, 188, 184],
+      "description": "找平/抹灰/砌筑水泥砂浆，干密度 1800 kg/m³，导热系数 0.93 W/(m·K)",
+      "density": 1800.0,
+      "thermal_conductivity": 0.93,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "混合砂浆 (GB 50176)",
+      "names": {
+        "en": "Cement-Lime Mortar (GB 50176)",
+        "zh-CN": "混合砂浆 (GB 50176)"
+      },
+      "class": "Mortar",
+      "color": [202, 200, 194],
+      "description": "石灰水泥混合砂浆，干密度 1700 kg/m³，导热系数 0.87 W/(m·K)",
+      "density": 1700.0,
+      "thermal_conductivity": 0.87,
+      "specific_heat": 1050.0
+    },
+    {
+      "name": "抹灰石膏 (GB 50176)",
+      "names": {
+        "en": "Gypsum Plaster (GB 50176)",
+        "zh-CN": "抹灰石膏 (GB 50176)"
+      },
+      "class": "Gypsum",
+      "color": [240, 238, 234],
+      "description": "内墙抹灰石膏，干密度 1000 kg/m³，导热系数 0.35 W/(m·K)",
+      "density": 1000.0,
+      "thermal_conductivity": 0.35,
+      "specific_heat": 1050.0
+    }
+  ]
+}

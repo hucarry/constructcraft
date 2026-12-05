@@ -68,6 +68,10 @@ use ProfileMaterial::{ColdFormed, Steel, Timber};
 /// - `Timber-Sawn`, `Glulam`: commercial sawn timber and glulam (ABNT NBR 7190).
 /// - `SHS`, `RHS`, `CHS`: hollow structural sections (EN 10219).
 const SPECS: &[Spec] = &[
+    spec("GB-HW", "profile-series-gb-hw", Steel, "i", include_str!("../assets/profiles/gb_hw.csv")),
+    spec("GB-HM", "profile-series-gb-hm", Steel, "i", include_str!("../assets/profiles/gb_hm.csv")),
+    spec("GB-HN", "profile-series-gb-hn", Steel, "i", include_str!("../assets/profiles/gb_hn.csv")),
+    spec("GB-C", "profile-series-gb-c", ColdFormed, "cold_lipped_u", include_str!("../assets/profiles/gb_c_cold.csv")),
     spec("W", "profile-series-w", Steel, "i", include_str!("../assets/profiles/w.csv")),
     spec("HP", "profile-series-hp", Steel, "i", include_str!("../assets/profiles/hp.csv")),
     spec("CS", "profile-series-cs", Steel, "i", include_str!("../assets/profiles/cs.csv")),
@@ -254,6 +258,10 @@ mod tests {
     fn every_series_parses_and_has_rows() {
         let codes: Vec<&str> = catalog().iter().map(|s| s.code).collect();
         for c in [
+            "GB-HW",
+            "GB-HM",
+            "GB-HN",
+            "GB-C",
             "W",
             "HP",
             "CS",

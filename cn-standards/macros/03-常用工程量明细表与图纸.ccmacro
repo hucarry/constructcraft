@@ -1,0 +1,9 @@
+// 一键创建常用工程量明细表（门、窗、墙、房间、柱、梁）及 A1 / A3 出图图纸
+{"command": "view_create", "args": {"kind": "schedule", "category": "door", "name": "门表"}}
+{"command": "view_create", "args": {"kind": "schedule", "category": "window", "name": "窗表"}}
+{"command": "view_create", "args": {"kind": "schedule", "category": "wall", "name": "墙体工程量表"}}
+{"command": "view_create", "args": {"kind": "schedule", "category": "room", "name": "房间面积表"}}
+{"command": "view_create", "args": {"kind": "schedule", "category": "column", "name": "结构柱表"}}
+{"command": "view_create", "args": {"kind": "schedule", "category": "beam", "name": "结构梁表"}}
+{"command": "view_create", "args": {"kind": "sheet", "size": "A1", "number": "建施-01", "name": "一层平面及门窗表"}}
+{"command": "view_create", "args": {"kind": "sheet", "size": "A3", "number": "建施-02", "name": "立面与剖面图"}}

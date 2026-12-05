@@ -1,0 +1,218 @@
+{
+  "format": 1,
+  "code": "CN-CONCRETE",
+  "name": "中国国标混凝土 (GB 50010)",
+  "region": "china",
+  "standard": "GB 50010-2010 (2015年版), GB 50176-2016",
+  "sources": [
+    "GB 50010-2010《混凝土结构设计规范》表4.1.3-1 轴心抗压强度标准值 fck",
+    "GB 50010-2010《混凝土结构设计规范》表4.1.5 弹性模量 Ec (C15~C80), 4.1.8 泊松比 ν = 0.2, 线膨胀系数 α = 1.0×10⁻⁵ /°C",
+    "GB 50009-2012《建筑结构荷载规范》附录A 钢筋混凝土重度 25 kN/m³ (2500 kg/m³)"
+  ],
+  "materials": [
+    {
+      "name": "混凝土 C15 (GB 50010)",
+      "names": {
+        "en": "Concrete C15 (GB 50010)",
+        "zh-CN": "混凝土 C15 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [178, 178, 178],
+      "description": "素混凝土垫层常用等级 C15 (fck = 10.0 MPa, Ec = 22000 MPa)",
+      "density": 2400.0,
+      "thermal_conductivity": 1.51,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 22000.0,
+      "poisson": 0.2,
+      "compressive_strength": 10.0
+    },
+    {
+      "name": "混凝土 C20 (GB 50010)",
+      "names": {
+        "en": "Concrete C20 (GB 50010)",
+        "zh-CN": "混凝土 C20 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [172, 172, 172],
+      "description": "普通混凝土 C20 (fck = 13.4 MPa, Ec = 25500 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 25500.0,
+      "poisson": 0.2,
+      "compressive_strength": 13.4
+    },
+    {
+      "name": "混凝土 C25 (GB 50010)",
+      "names": {
+        "en": "Concrete C25 (GB 50010)",
+        "zh-CN": "混凝土 C25 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [168, 168, 168],
+      "description": "普通钢筋混凝土 C25 (fck = 16.7 MPa, Ec = 28000 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 28000.0,
+      "poisson": 0.2,
+      "compressive_strength": 16.7
+    },
+    {
+      "name": "混凝土 C30 (GB 50010)",
+      "names": {
+        "en": "Concrete C30 (GB 50010)",
+        "zh-CN": "混凝土 C30 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [162, 162, 162],
+      "description": "结构梁板常用混凝土 C30 (fck = 20.1 MPa, Ec = 30000 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 30000.0,
+      "poisson": 0.2,
+      "compressive_strength": 20.1
+    },
+    {
+      "name": "混凝土 C35 (GB 50010)",
+      "names": {
+        "en": "Concrete C35 (GB 50010)",
+        "zh-CN": "混凝土 C35 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [156, 156, 156],
+      "description": "结构混凝土 C35 (fck = 23.4 MPa, Ec = 31500 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 31500.0,
+      "poisson": 0.2,
+      "compressive_strength": 23.4
+    },
+    {
+      "name": "混凝土 C40 (GB 50010)",
+      "names": {
+        "en": "Concrete C40 (GB 50010)",
+        "zh-CN": "混凝土 C40 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [150, 150, 150],
+      "description": "柱/剪力墙常用混凝土 C40 (fck = 26.8 MPa, Ec = 32500 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 32500.0,
+      "poisson": 0.2,
+      "compressive_strength": 26.8
+    },
+    {
+      "name": "混凝土 C45 (GB 50010)",
+      "names": {
+        "en": "Concrete C45 (GB 50010)",
+        "zh-CN": "混凝土 C45 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [145, 145, 145],
+      "description": "高强结构混凝土 C45 (fck = 29.6 MPa, Ec = 33500 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 33500.0,
+      "poisson": 0.2,
+      "compressive_strength": 29.6
+    },
+    {
+      "name": "混凝土 C50 (GB 50010)",
+      "names": {
+        "en": "Concrete C50 (GB 50010)",
+        "zh-CN": "混凝土 C50 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [140, 140, 140],
+      "description": "高强结构混凝土 C50 (fck = 32.4 MPa, Ec = 34500 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 34500.0,
+      "poisson": 0.2,
+      "compressive_strength": 32.4
+    },
+    {
+      "name": "混凝土 C55 (GB 50010)",
+      "names": {
+        "en": "Concrete C55 (GB 50010)",
+        "zh-CN": "混凝土 C55 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [134, 134, 134],
+      "description": "高强结构混凝土 C55 (fck = 35.5 MPa, Ec = 35500 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 35500.0,
+      "poisson": 0.2,
+      "compressive_strength": 35.5
+    },
+    {
+      "name": "混凝土 C60 (GB 50010)",
+      "names": {
+        "en": "Concrete C60 (GB 50010)",
+        "zh-CN": "混凝土 C60 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [128, 128, 128],
+      "description": "高强结构混凝土 C60 (fck = 38.5 MPa, Ec = 36000 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 36000.0,
+      "poisson": 0.2,
+      "compressive_strength": 38.5
+    },
+    {
+      "name": "混凝土 C70 (GB 50010)",
+      "names": {
+        "en": "Concrete C70 (GB 50010)",
+        "zh-CN": "混凝土 C70 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [120, 120, 120],
+      "description": "超高层/大跨结构混凝土 C70 (fck = 44.5 MPa, Ec = 37000 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 37000.0,
+      "poisson": 0.2,
+      "compressive_strength": 44.5
+    },
+    {
+      "name": "混凝土 C80 (GB 50010)",
+      "names": {
+        "en": "Concrete C80 (GB 50010)",
+        "zh-CN": "混凝土 C80 (GB 50010)"
+      },
+      "class": "Concrete",
+      "color": [112, 112, 112],
+      "description": "超高层结构混凝土 C80 (fck = 50.2 MPa, Ec = 38000 MPa)",
+      "density": 2500.0,
+      "thermal_conductivity": 1.74,
+      "specific_heat": 920.0,
+      "thermal_expansion": 1e-05,
+      "youngs_modulus": 38000.0,
+      "poisson": 0.2,
+      "compressive_strength": 50.2
+    }
+  ]
+}

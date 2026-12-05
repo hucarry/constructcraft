@@ -1,0 +1,10 @@
+// 标准三层住宅标高与轴网：补充 3F(6.0m) 与 屋面(9.0m) 标高，并建立 4x3 标准轴网 (1~4 轴, A~C 轴)
+{"command": "level_create", "args": {"name": "三层 (3F)", "elevation": 6.0}}
+{"command": "level_create", "args": {"name": "屋面 (RF)", "elevation": 9.0}}
+{"command": "grid_create", "args": {"name": "1", "start": [0, -2], "end": [0, 10]}}
+{"command": "grid_create", "args": {"name": "2", "start": [4.5, -2], "end": [4.5, 10]}}
+{"command": "grid_create", "args": {"name": "3", "start": [9.0, -2], "end": [9.0, 10]}}
+{"command": "grid_create", "args": {"name": "4", "start": [13.5, -2], "end": [13.5, 10]}}
+{"command": "grid_create", "args": {"name": "A", "start": [-2, 0], "end": [15.5, 0]}}
+{"command": "grid_create", "args": {"name": "B", "start": [-2, 3.6], "end": [15.5, 3.6]}}
+{"command": "grid_create", "args": {"name": "C", "start": [-2, 7.2], "end": [15.5, 7.2]}}
