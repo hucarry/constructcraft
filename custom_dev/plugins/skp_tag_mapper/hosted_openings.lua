@@ -1,4 +1,9 @@
+local door_symbol = require("door_symbol")
 local M = {}
+
+function M.supports(category)
+  return category=="door" or category=="window"
+end
 
 -- The opening uses the component's own expressions (including localized
 -- parameter names). Only direct length parameters can be safely resized.
@@ -23,7 +28,7 @@ end
 
 function M.type_plan(base, box)
   local w,h=M.dimensions(base)
-  if not w or not h then return {reason="窗类型的洞口尺寸无法读取"} end
+  if not w or not h then return {reason="所选类型的洞口尺寸无法读取"} end
   local source=millimeters(math.max(box.dx,box.dy)) .. " × " .. millimeters(box.dz) .. " mm"
   return {action="reuse",id=base.id,name=base.name,source=source,width=w,height=h,
     target=millimeters(w) .. " × " .. millimeters(h) .. " mm"}
@@ -49,12 +54,12 @@ function M.appearance(c,task)
   local cos=math.cos(angle)*h.ux+math.sin(angle)*h.uy
   local sin=math.sin(angle)*h.ux-math.cos(angle)*h.uy
   local depth=(frame.x-h.x)*(-h.uy)+(frame.y-h.y)*h.ux
-  local key=string.format("mesh/%d/%.8f/%.8f/%.8f",e.type.id,cos,sin,depth)
+  local key=string.format("mesh/%s/%d/%.8f/%.8f/%.8f",task.cat,e.type.id,cos,sin,depth)
   if c.plans[key] then return c.plans[key] end
   local def=ccad.run("type_get",{type=e.type.id}).params.def
   for _,item in ipairs(def.items) do
     local mesh=item.shape.Mesh
-    if not mesh then return {reason="此窗含无法转换为宿主坐标的非网格零件"} end
+    if not mesh then return {reason="此构件含无法转换为宿主坐标的非网格零件"} end
     local cx,cy=(box.min_x+box.max_x)/2,(box.min_y+box.max_y)/2
     for _,v in ipairs(mesh.vertices) do
       local x,y=v[1]-cx,v[2]-cy
@@ -62,14 +67,15 @@ function M.appearance(c,task)
     end
   end
   local plan=task.plan
-  def.kind="Window"
+  def.kind=task.cat=="door" and "Door" or "Window"
   def.params=ccad.array()
   def.opening={width=tostring(plan.width),height=tostring(plan.height),sill="0"}
+  if task.cat=="door" then door_symbol.apply(e.type.name,def,plan.width) end
   -- Sill height is an instance value. A shared type uses a neutral default.
-  local stem=e.type.name .. " · SU 原窗"
+  local stem=e.type.name .. (task.cat=="door" and " · SU 原门" or " · SU 原窗")
   local name,n=stem,2
   while c.names[name] do
-    for _,row in ipairs(c.categories.window) do
+    for _,row in ipairs(c.categories[task.cat]) do
       if row.name==name then
         local prev=c.types[row.id].params.def
         if ccad.json.encode(prev.items)==ccad.json.encode(def.items)
@@ -84,7 +90,7 @@ function M.appearance(c,task)
     n=n+1
   end
   c.names[name]=true
-  plan.action,plan.name,plan.window_def="create",name,def
+  plan.action,plan.name,plan.opening_def="create",name,def
   c.plans[key]=plan
   return plan
 end
@@ -162,7 +168,28 @@ local function existing_gap(task,frame,hosts)
       end
     end
   end
-  if not bottom or not top or #bottom.occupied>0 or #top.occupied>0 then return nil end
+  if not top or #top.occupied>0 then return nil end
+  if not bottom and task.cat=="door" then
+    -- Fill only the measured doorway span below the lintel; the door
+    -- removes that span again. Refuse overlapping wall segments.
+    for _,other in ipairs(hosts) do
+      if other~=top and other.level==top.level and other.base<top.base-tolerance
+          and other.base+other.height>frame.base+tolerance then
+        local dx,dy=other.x-frame.x,other.y-frame.y
+        local along=dx*top.ux+dy*top.uy
+        local across=dx*top.uy-dy*top.ux
+        local parallel=other.ux*top.ux+other.uy*top.uy
+        local far=along+parallel*other.length
+        if math.abs(parallel)>0.9999 and math.abs(across)<(top.thickness+other.thickness)/2-tolerance
+            and math.min(along,far)<top.length/2-tolerance and math.max(along,far)>-top.length/2+tolerance then
+          return nil
+        end
+      end
+    end
+    return {host=top,gap=true,lower_lintel=true,offset=top.length/2,sill=0,
+      width=task.plan.width,height=task.plan.height,host_base=frame.base,host_height=top.base+top.height-frame.base}
+  end
+  if not bottom or #bottom.occupied>0 then return nil end
   if bottom.phase~=top.phase or bottom.demolished~=top.demolished
       or math.abs(bottom.thickness-top.thickness)>tolerance then return nil end
   local dx=top.x+top.ux*top.length/2-bottom.x-bottom.ux*bottom.length/2
@@ -172,10 +199,11 @@ local function existing_gap(task,frame,hosts)
     width=task.plan.width,height=task.plan.height, host_height=top.base-bottom.base}
 end
 
-function M.place(opening,type_id)
+function M.place(opening,type_id,category)
+  local command=category=="door" and "door_create" or "window_create"
   local h=opening.host
   if not opening.gap then
-    return ccad.run("window_create",{wall=h.id,type=type_id,offset=opening.offset,sill=opening.sill})
+    return ccad.run(command,{wall=h.id,type=type_id,offset=opening.offset,sill=opening.sill})
   end
   -- The interactive placement command requires 10 mm spare at either jamb.
   -- Provide that margin during placement within this single undo transaction,
@@ -183,13 +211,13 @@ function M.place(opening,type_id)
   local padding=0.011
   local wall=ccad.run("element_get",{id=h.id}).params
   local a,b=wall.start,wall["end"]
-  ccad.run("element_set",{id=h.id,params={height=opening.host_height,
+  ccad.run("element_set",{id=h.id,params={height=opening.host_height,base_offset=opening.host_base,
     start={a[1]-padding*h.ux,a[2]-padding*h.uy},
     ["end"]={b[1]+padding*h.ux,b[2]+padding*h.uy}}})
-  local win=ccad.run("window_create",{wall=h.id,type=type_id,offset=opening.offset+padding,sill=opening.sill})
+  local placed=ccad.run(command,{wall=h.id,type=type_id,offset=opening.offset+padding,sill=opening.sill})
   ccad.run("element_set",{id=h.id,params={start=a,["end"]=b}})
-  ccad.run("element_set",{id=win.id,params={offset=opening.offset}})
-  return win
+  ccad.run("element_set",{id=placed.id,params={offset=opening.offset}})
+  return placed
 end
 
 function M.locate(task, hosts)
@@ -209,12 +237,13 @@ function M.locate(task, hosts)
     end
   end
   if not match then match=existing_gap(task,frame,hosts) end
+  if not match and task.cat=="door" then return nil,"未找到合适的同层宿主墙或门上墙" end
   if not match then return nil,"未找到可容纳此窗的同层直墙或成对的窗下墙、窗上墙" end
   for _,o in ipairs(match.host.occupied) do
     if not o.width or not o.height or
         (math.abs(o.offset-match.offset)<(o.width+match.width)/2-0.00001 and
         math.min(o.sill+o.height,match.sill+match.height)>math.max(o.sill,match.sill)+0.00001) then
-      return nil,"宿主墙上的已有或待建洞口与此窗冲突"
+      return nil,"宿主墙上的已有或待建洞口与此构件冲突"
     end
   end
   table.insert(match.host.occupied,match)

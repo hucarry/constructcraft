@@ -378,3 +378,63 @@ function test_existing_window_gap_between_two_wall_bands()
   t.near(host.derived.volume,1.66*host.derived.thickness*0.4,0.0001)
   t.near(ccad.run("element_get",{id=upper}).params.base_offset,2.2,1e-8)
 end
+function test_imported_door_uses_lintel_and_preserves_its_mesh()
+  local t=ccad.test
+  local host=ccad.run("wall_create",{start={0,0},["end"]={0.9,0},base_offset=2.15,height=0.65}).id
+  local source_type=box_type("SU door leaf",0.9,0.12,2.1)
+  mapped_window("PR-门",0,-0.06,0,0.05,source_type)
+  local scan=ccad.run("skp_tag_mapper__scan_skp_tags",{})
+  t.eq(scan.groups[1].guessed_category,"door")
+  local args={mappings={{tag="PR-门",target_category="door"}}}
+  t.eq(ccad.run("skp_tag_mapper__preview_tag_mapping",args).review,0)
+  t.near(ccad.run("element_get",{id=host}).params.base_offset,2.15,1e-8)
+  t.eq(ccad.run("skp_tag_mapper__apply_tag_mapping",args),{converted=1,deleted=1,review=0})
+  local door=ccad.run("element_get",{id=ccad.run("elements_list",{category="door"})[1].id})
+  local wall=ccad.run("element_get",{id=host})
+  t.eq(door.params.host,host)
+  t.near(door.params.offset,0.45,1e-8)
+  t.near(wall.params.base_offset+door.params.sill_height,0.05,1e-8)
+  t.near(wall.params.base_offset+wall.params.height,2.8,1e-8)
+  local ty=ccad.run("type_get",{type=door.type.id})
+  t.eq(ty.category,"door")
+  local mesh=ty.params.def.items[1].shape.Mesh
+  local src=ccad.run("type_get",{type=source_type}).params.def.items[1].shape.Mesh
+  t.eq(mesh.faces,src.faces)
+  for i,v in ipairs(src.vertices) do
+    t.near(mesh.vertices[i][1],v[1]-0.45,1e-8)
+    t.near(mesh.vertices[i][2],v[2]-0.06,1e-8)
+    t.near(mesh.vertices[i][3],v[3],1e-8)
+  end
+end
+
+function test_door_selected_type_and_missing_host()
+  local t=ccad.test
+  ccad.run("wall_create",{start={0,0},["end"]={5,0},height=3})
+  local ty=box_type("Imported door",0.9,0.1,2.1)
+  mapped_window("door",1,-0.05,0,0,ty)
+  local no_host=mapped_window("door",10,-0.05,0,0,ty)
+  local base=ccad.run("types_list",{category="door"})[1].id
+  local args={mappings={{tag="door",target_category="door",target_type_id=base,size_mode="type"}}}
+  t.eq(ccad.run("skp_tag_mapper__apply_tag_mapping",args),{converted=1,deleted=1,review=1})
+  t.eq(ccad.run("element_get",{id=ccad.run("elements_list",{category="door"})[1].id}).type.id,base)
+  t.eq(ccad.run("element_get",{id=no_host}).category,"component")
+end
+function test_sliding_plan_for_named_and_wide_doors()
+  local t=ccad.test
+  ccad.run("wall_create",{start={0,0},["end"]={16,0},height=3})
+  for i,spec in ipairs({{"3扇推拉门",1.7},{"Unnamed",2.1},{"双开平开门",2.1},{"At threshold",1.8}}) do
+    mapped_window("PR-门",1+(i-1)*3,-0.06,0,0,box_type(spec[1],spec[2],0.12,2.1))
+  end
+  ccad.run("skp_tag_mapper__apply_tag_mapping",{mappings={{tag="PR-门",target_category="door"}}})
+  for _,door in ipairs(ccad.run("elements_list",{category="door"})) do
+    local def=ccad.run("type_get",{type=door.type}).params.def
+    local sliding=door.type:find("推拉",1,true) or door.type:find("Unnamed",1,true)
+    if sliding then
+      t.ok(def.opening.own_symbol)
+      t.eq(#def.items,door.type:find("3扇",1,true) and 4 or 3)
+      t.eq(def.items[1].in_plan,false)
+      for i=2,#def.items do t.ok(def.items[i].plan_only and def.items[i].in_plan) end
+    else t.ok(not def.opening.own_symbol) end
+  end
+  t.eq(ccad.run("skp_tag_mapper__repair_door_symbols",{}).updated,0)
+end

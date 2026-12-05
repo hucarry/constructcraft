@@ -15,4 +15,12 @@ kind = "button"
 size = "large"
 label = "SU 标签映射"
 command = "open_mapper"
-tooltip = "扫描已导入的 SketchUp 模型标签，自动/手动映射到原生墙窗柱梁板或族类型"
+tooltip = "扫描已导入的 SketchUp 模型标签，自动/手动映射到原生墙门窗柱梁板或族类型"
+
+[[tabs.panels.items]]
+id = "repair_door_symbols"
+kind = "button"
+size = "large"
+label = "更新推拉门符号"
+command = "repair_door_symbols"
+tooltip = "更新已转换的 SU 推拉门平面符号"

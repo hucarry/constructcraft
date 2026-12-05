@@ -1,4 +1,4 @@
-local windows = require("windows")
+local openings = require("hosted_openings")
 local wall_segments = require("wall_segments")
 local measure = require("measure")
 local sizing = require("sizing")
@@ -33,7 +33,7 @@ end
 
 local function guess_category(tag, bbox)
   local lower = string.lower(tag or "")
-  if string.find(lower,"door") or string.find(tag,"门") then return "keep" end
+  if string.find(lower,"door") or string.find(tag,"门") then return "door" end
   if string.find(lower, "window") or string.find(tag, "窗") then
     return "window"
   elseif string.find(lower, "wall") or string.find(tag, "墙") then
@@ -110,7 +110,7 @@ ccad.command {
 
     local available_types = {}
     local catalog = sizing.catalog()
-    for _, cat in ipairs({ "wall", "column", "beam", "floor", "window", "component" }) do
+    for _, cat in ipairs({ "wall", "column", "beam", "floor", "door", "window", "component" }) do
       available_types[cat] = sizing.types(catalog, cat)
     end
 
@@ -177,9 +177,9 @@ local function mapping(args, apply)
       groups[rule.tag] = {specs=ccad.array(), by_spec={}}
     end
   end
-  local hosts, window_tasks = nil, {}
+  local hosts, opening_tasks = nil, {}
   for _,rule in pairs(rules) do
-    if rule.target_category=="window" then hosts=windows.existing_hosts(); break end
+    if openings.supports(rule.target_category) then hosts=openings.existing_hosts(); break end
   end
   local segment_cache = {}
   for _, item in ipairs(ccad.run("elements_list",{category="component"})) do
@@ -207,13 +207,13 @@ local function mapping(args, apply)
       else
         task.plan=sizing.resolve(catalog,rule,box)
       end
-      if task.cat=="window" then
-        table.insert(window_tasks,task)
+      if openings.supports(task.cat) then
+        table.insert(opening_tasks,task)
       else
         if hosts and task.cat=="wall" and not task.plan.reason and not task.reason then
           task.hosts={}
           for i,part in ipairs(task.parts or {box}) do
-            local host=windows.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan},catalog)
+            local host=openings.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan},catalog)
             task.hosts[i]=host
             table.insert(hosts,host)
           end
@@ -222,10 +222,10 @@ local function mapping(args, apply)
       end
     end
   end
-  for _,task in ipairs(window_tasks) do
-    if not task.plan.reason then task.placement,task.reason=windows.locate(task,hosts) end
-    if task.placement and task.plan.su_window then
-      task.plan=windows.appearance(catalog,task)
+  for _,task in ipairs(opening_tasks) do
+    if not task.plan.reason then task.placement,task.reason=openings.locate(task,hosts) end
+    if task.placement and task.plan.su_opening then
+      task.plan=openings.appearance(catalog,task)
     end
     table.insert(pending,task)
   end
@@ -239,8 +239,8 @@ local function mapping(args, apply)
       local host=task.placement and task.placement.host
       local location=host and ((host.source and "待建墙 #" or "墙 #") .. (host.source or host.id)
         .. " · 距墙起点 " .. math.floor(task.placement.offset*1000+0.5)
-        .. " mm · 窗台距墙底 " .. math.floor(task.placement.sill*1000+0.5) .. " mm")
-      if task.placement and task.placement.gap then location=location .. " · 延高窗下墙并开洞" end
+        .. (task.cat=="door" and " mm · 门底距宿主底 " or " mm · 窗台距墙底 ") .. math.floor(task.placement.sill*1000+0.5) .. " mm")
+      if task.placement and task.placement.gap then location=location .. (task.placement.lower_lintel and " · 向下延伸门上墙并开洞" or " · 延高洞口下墙并开洞") end
       local source=plan.source
       local name=plan.name
       if task.parts then
@@ -275,7 +275,7 @@ local function mapping(args, apply)
       local id=sizing.materialize(catalog,task.plan)
       if task.placement then
         local opening=task.placement
-        windows.place(opening,id)
+        openings.place(opening,id,task.cat)
       else
         for i,part in ipairs(task.parts or {task.box}) do
           local part_type=task.plans and sizing.materialize(catalog,task.plans[i]) or id
@@ -301,4 +301,25 @@ ccad.command {
 ccad.command {
   name="apply_tag_mapping", title="应用 SU 标签到族映射", kind="edit", params=params,
   run=function(args) return mapping(args,true) end,
+}
+
+-- Upgrade measured SU door types originally created with the default swing.
+ccad.command {
+  name="repair_door_symbols", title="更新 SU 推拉门平面符号", kind="edit",
+  run=function()
+    local symbols=require("door_symbol")
+    local changed=0
+    for _,row in ipairs(ccad.run("types_list",{category="door"})) do
+      if row.name:match(" · SU 原门$") or row.name:match(" · SU 原门 %(%d+%)$") then
+        local ty=ccad.run("type_get",{type=row.id})
+        local def=ty.params.def
+        local width=tonumber(def.opening.width)
+        if width and symbols.apply(row.name,def,width) then
+          ccad.run("type_set",{type=row.id,params={def=def}})
+          changed=changed+1
+        end
+      end
+    end
+    return {updated=changed}
+  end,
 }

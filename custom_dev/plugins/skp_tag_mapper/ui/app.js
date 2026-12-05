@@ -3,7 +3,7 @@ const tbody = document.querySelector("#mapping-body");
 const statusEl = document.querySelector("#status");
 const applyButton = document.querySelector("#btn-apply");
 const scanButton = document.querySelector("#btn-scan");
-const categories = {keep:"保持原构件", wall:"墙", window:"窗", column:"柱", beam:"梁", floor:"楼板", component:"其他构件"};
+const categories = {keep:"保持原构件", wall:"墙", window:"窗", door:"门", column:"柱", beam:"梁", floor:"楼板", component:"其他构件"};
 let data, rows = [], generation = 0;
 
 function status(message, error = false) {
@@ -33,10 +33,10 @@ function refreshControls(row, changeType) {
     if (preferred) row.type.value = String(preferred.id);
   }
   const selected = types.find(t => t.id === Number(row.type.value));
-  const keepWindow = row.category.value === "window" && row.mode.value === "su";
-  row.mode.options[0].text = row.category.value === "window" ? "保留 SU 原窗外观和尺寸" : "按 SU 实测尺寸";
-  row.mode.options[1].text = row.category.value === "window" ? "使用所选原生窗型" : "按所选类型尺寸";
-  row.type.hidden = !selected || keepWindow;
+  const opening = {door:"门",window:"窗"}[row.category.value];
+  row.mode.options[0].text = opening ? `保留 SU 原${opening}外观和尺寸` : "按 SU 实测尺寸";
+  row.mode.options[1].text = opening ? `使用所选原生${opening}型` : "按所选类型尺寸";
+  row.type.hidden = !selected || (opening && row.mode.value === "su");
   row.mode.hidden = ["keep", "component"].includes(row.category.value);
   const layers = selected?.layers || [];
   const lastLayer = row.layer.value;
