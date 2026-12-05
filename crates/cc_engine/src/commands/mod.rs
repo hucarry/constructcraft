@@ -68,6 +68,7 @@ pub mod slab_rebar;
 pub mod stair;
 pub mod steel_building;
 pub mod strip_rebar;
+pub mod structural_cuts;
 pub mod structure;
 pub mod structure_material;
 pub mod sun;

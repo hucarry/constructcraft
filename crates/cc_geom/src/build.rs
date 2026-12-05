@@ -479,7 +479,9 @@ impl ModelGeometry {
     /// leaves its joints open, so it is rebuilt with both ends capped.
     fn closed_meshes(&self, id: ElementId) -> Vec<Vec<Vec<DVec3>>> {
         let mesh = |s: &Solid| s.faces.iter().map(|f| f.verts.clone()).collect::<Vec<_>>();
-        if let Some(wall) = self.walls.get(&id).filter(|w| w.curtain.is_none()) {
+        if let Some(wall) =
+            self.walls.get(&id).filter(|w| w.curtain.is_none() && !self.join_deductions.contains_key(&id))
+        {
             let mut closed = wall.clone();
             closed.start_joined = false;
             closed.end_joined = false;
@@ -506,49 +508,56 @@ impl ModelGeometry {
         total
     }
 
-    /// Joined geometry: the cut element loses the volume it shares with
-    /// the element that cuts it. Bodies are subtracted, except walls, whose
-    /// plan and joints are analytic: their shared volume is deducted from
-    /// their quantity instead, and views merge the outlines.
+    /// Subtract the original cutter meshes from each target's remaining mesh.
+    /// Capped wall meshes allow solid subtraction at wall junctions.
     fn apply_joins(&mut self, project: &Project) {
         if project.joins.is_empty() {
             return;
         }
-        // Joins add and remove no solids: the index holds throughout.
         self.solid_index = SolidIndex::new(&self.solids);
+        let mut cutters = BTreeMap::new();
+        for &(id, _) in &project.joins {
+            cutters.entry(id).or_insert_with(|| self.closed_meshes(id));
+        }
         for &(cutting, cut) in &project.joins {
-            let cutters = self.closed_meshes(cutting);
-            if self.walls.contains_key(&cut) {
-                let Some(body) = self.closed_meshes(cut).into_iter().next() else { continue };
-                let shared: f64 = cutters
-                    .iter()
-                    .filter(|c| crate::csg::bounds_overlap(&body, c))
-                    .filter_map(|c| crate::csg::intersect(&body, c))
-                    .map(|common| {
-                        let mut s = Solid::new(cut, Category::Wall, [0, 0, 0]);
-                        s.add_polygons(common);
-                        s.volume().max(0.0)
-                    })
-                    .sum();
-                *self.join_deductions.entry(cut).or_default() += shared;
-                continue;
-            }
+            let Some(meshes) = cutters.get(&cutting) else { continue };
             let positions = self.solid_index.get(&self.solids, cut).map(<[usize]>::to_vec).unwrap_or_default();
+            let wall = self.walls.get(&cut).is_some_and(|wall| wall.curtain.is_none());
+            let mut capped = if wall && !self.join_deductions.contains_key(&cut) {
+                self.closed_meshes(cut).into_iter().next()
+            } else {
+                None
+            };
             for i in positions {
                 let Some(solid) = self.solids.get_mut(i) else { continue };
                 if solid.element != cut || solid.secondary {
                     continue;
                 }
-                for cutter in &cutters {
-                    let body: Vec<Vec<DVec3>> = solid.faces.iter().map(|f| f.verts.clone()).collect();
+                let mut body = capped.take().unwrap_or_else(|| solid.faces.iter().map(|f| f.verts.clone()).collect());
+                let mut original = Solid::new(cut, solid.category, solid.color);
+                original.add_polygons(body.iter().cloned());
+                let mut remaining_volume = original.volume();
+                for cutter in meshes {
                     if !crate::csg::bounds_overlap(&body, cutter) {
                         continue;
                     }
-                    // Past the operation budget the body stays whole.
-                    if let Some(rest) = crate::csg::subtract(&body, cutter) {
-                        solid.faces.clear();
-                        solid.add_polygons(rest);
+                    let Some(rest) = crate::csg::subtract(&body, cutter) else { continue };
+                    let mut result = Solid::new(cut, solid.category, solid.color);
+                    result.add_polygons(rest);
+                    let volume = result.volume();
+                    let removed = remaining_volume - volume;
+                    if removed <= 1e-10 {
+                        continue;
                     }
+                    if wall {
+                        *self.join_deductions.entry(cut).or_default() += removed;
+                    }
+                    if let Some(volume) = self.curved_volumes.get_mut(&cut) {
+                        *volume = (*volume - removed).max(0.0);
+                    }
+                    remaining_volume = volume;
+                    solid.faces = result.faces;
+                    body = solid.faces.iter().map(|f| f.verts.clone()).collect();
                 }
             }
         }

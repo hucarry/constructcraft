@@ -1,0 +1,11 @@
+id = "structural_cuts"
+name = "结构构件扣减"
+version = "0.1.0"
+api = 2
+description = "按楼层、选集和指定方向扣减相交的原生构件。"
+main = "main.lua"
+
+[[buttons]]
+command = "open"
+label = "构件扣减"
+panel = "结构工具"

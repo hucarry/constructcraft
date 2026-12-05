@@ -1,0 +1,15 @@
+version = 1
+[[tabs]]
+id = "structural_tools"
+label = "结构工具"
+order = 26
+[[tabs.panels]]
+id = "cuts"
+label = "几何处理"
+[[tabs.panels.items]]
+id = "open_cuts"
+kind = "button"
+size = "large"
+label = "构件扣减"
+command = "open"
+tooltip = "预览并扣减构件之间的重叠体积"

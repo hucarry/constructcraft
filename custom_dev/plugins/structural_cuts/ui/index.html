@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>结构构件扣减</title><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<body><main>
+<aside><fieldset><legend>参与扣减的构件</legend>
+<label><input type="radio" name="scope" value="levels" checked>按指定楼层</label>
+<label><input type="radio" name="scope" value="selection">框选构件 + 指定楼层</label>
+<label><input type="radio" name="scope" value="pairs">分别选取切割与被切构件</label>
+<div id="capture" hidden></div></fieldset>
+<fieldset class="levels"><legend>楼层选择</legend><div id="levels"></div>
+<div class="tools" data-group="levels"></div></fieldset></aside>
+<fieldset class="rules"><legend>剪切方式</legend><div class="key"><i></i>切割构件 <i></i>被切构件</div>
+<div id="rules"></div><div class="tools" data-group="rules"></div></fieldset>
+</main><footer><output id="status" aria-live="polite">正在读取项目…</output>
+<button id="preview">预览</button><button id="apply" disabled>确定扣减</button><button id="close">关闭</button></footer>
+</body></html>

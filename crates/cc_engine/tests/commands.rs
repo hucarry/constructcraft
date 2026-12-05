@@ -3653,3 +3653,35 @@ fn component_create_starts_from_a_kind() {
     let both = json!({"name": "X", "kind": "Door", "def": plain["params"]["def"]});
     assert_eq!(fails(&mut s, "component_create", both), ErrorCode::InvalidArguments);
 }
+
+#[test]
+fn structural_cuts_preview_apply_reverse_and_undo() {
+    let mut s = Session::default();
+    let w = id(&run(&mut s, "wall_create", json!({"start":[0,0],"end":[6,0],"height":3.0})));
+    let c = id(&run(&mut s, "column_create", json!({"position":[3,0],"height":3.0})));
+    let far = id(&run(&mut s, "column_create", json!({"position":[3,8],"height":3.0})));
+    let volume = |s: &mut Session, id| s.geometry().volume(cc_core::ElementId(id));
+    let mesh =
+        |s: &mut Session, id| s.geometry().body_of(cc_core::ElementId(id)).map(cc_geom::Solid::volume).sum::<f64>();
+    let wall_volume = volume(&mut s, w);
+    let cutter_volume = volume(&mut s, c);
+    let args = json!({"rules":[["structural_column","architectural_wall"]],"cutters":[c,far],"targets":[w]});
+    assert_eq!(run(&mut s, "structural_cuts_preview", args.clone())["count"], 1);
+    assert_eq!(run(&mut s, "structural_cuts_preview", json!({"rules":args["rules"],"levels":[]}))["count"], 0);
+    assert_eq!(volume(&mut s, w), wall_volume);
+    assert_eq!(run(&mut s, "structural_cuts_apply", args.clone())["count"], 1);
+    assert_eq!(run(&mut s, "structural_cuts_apply", args)["count"], 0);
+    assert!((volume(&mut s, w) - (wall_volume - 0.09)).abs() < 1e-6);
+    assert!((mesh(&mut s, w) - volume(&mut s, w)).abs() < 1e-6);
+    assert_eq!(volume(&mut s, c), cutter_volume);
+    assert_eq!(
+        run(&mut s, "structural_cuts_apply", json!({"rules":[["architectural_wall","structural_column"]]}))["count"],
+        1
+    );
+    assert_eq!(volume(&mut s, w), wall_volume);
+    assert!((volume(&mut s, c) - (cutter_volume - 0.09)).abs() < 1e-6);
+    run(&mut s, "undo", json!({}));
+    assert_eq!(volume(&mut s, c), cutter_volume);
+    run(&mut s, "undo", json!({}));
+    assert_eq!(volume(&mut s, w), wall_volume);
+}

@@ -1,0 +1,7 @@
+version = 1
+[[panels]]
+command = "open"
+title = "结构构件扣减"
+entry = "ui/index.html"
+width = 1110
+height = 710

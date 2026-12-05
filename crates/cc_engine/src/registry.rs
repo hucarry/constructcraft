@@ -382,6 +382,8 @@ registry![
         wall_profile::WallProfileRemove,
         modify::GeometryJoin,
         modify::GeometryUnjoin,
+        structural_cuts::StructuralCutsPreview,
+        structural_cuts::StructuralCutsApply,
         modify::GroupCreate,
         modify::GroupUngroup,
         modify::GroupRename,

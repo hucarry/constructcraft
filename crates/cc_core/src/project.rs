@@ -1847,7 +1847,7 @@ pub fn template_default(key: &str) -> &'static str {
 /// Whether elements of `category` have a body whose geometry can be joined.
 pub fn can_join_geometry(category: crate::Category) -> bool {
     use crate::Category::*;
-    matches!(category, Wall | Floor | Ceiling | Roof | Column | Beam | Stair | Railing | Component)
+    matches!(category, Wall | Floor | Ceiling | Roof | Column | Beam | Stair | Railing | Component | Foundation)
 }
 
 /// How strongly an element cuts the elements it is joined with: of two
