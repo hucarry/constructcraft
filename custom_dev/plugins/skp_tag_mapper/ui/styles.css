@@ -119,3 +119,17 @@ button.primary {
 .status.error {
   color: #cf222e;
 }
+td small {
+  display: block;
+  color: #57606a;
+  margin-top: 4px;
+}
+
+details p {
+  margin: 6px 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+summary { cursor: pointer; }
+select + select { margin-top: 4px; }
+button:disabled { opacity: .5; cursor: default; }

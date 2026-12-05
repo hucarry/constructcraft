@@ -1,107 +1,152 @@
 const api = window.constructcraft;
 const tbody = document.querySelector("#mapping-body");
 const statusEl = document.querySelector("#status");
+const applyButton = document.querySelector("#btn-apply");
+const scanButton = document.querySelector("#btn-scan");
+const categories = {keep:"保持原构件", wall:"墙", column:"柱", beam:"梁", floor:"楼板", component:"其他构件"};
+let data, rows = [], generation = 0;
 
-const CATEGORIES = [
-  { value: "keep", label: "保持原 SU 构件" },
-  { value: "wall", label: "墙 (Wall)" },
-  { value: "column", label: "柱 (Column)" },
-  { value: "beam", label: "梁 (Beam)" },
-  { value: "floor", label: "楼板 (Floor)" },
-  { value: "component", label: "替换为其他族 (Component)" },
-];
-
-let scanData = { groups: [], available_types: {} };
-
-function setStatus(msg, isError = false) {
-  statusEl.textContent = msg;
-  statusEl.classList.toggle("error", isError);
+function status(message, error = false) {
+  statusEl.textContent = message;
+  statusEl.classList.toggle("error", error);
 }
 
-function buildTypeOptions(category) {
-  if (category === "keep") {
-    return `<option value="">— 不转换 —</option>`;
-  }
-  const raw = scanData.available_types && scanData.available_types[category];
-  const list = Array.isArray(raw) ? raw : [];
-  if (list.length === 0) {
-    return `<option value="">(使用默认类型)</option>`;
-  }
-  const defaultOpt = category === "component" ? "" : `<option value="">(使用默认类型)</option>`;
-  return defaultOpt + list.map(t => new Option(t.name, String(t.id)).outerHTML).join("");
+function select(label, options) {
+  const control = document.createElement("select");
+  control.setAttribute("aria-label", label);
+  for (const [value, text] of options) control.add(new Option(text, value));
+  return control;
 }
 
-function renderTable() {
-  const groups = Array.isArray(scanData.groups) ? scanData.groups : [];
-  if (groups.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="empty">未检测到带 SketchUp 标签的构件。请先导入含 Tag 的 .skp 模型，然后点击“重新扫描模型”。</td></tr>`;
-    return;
+function mappings() {
+  return rows.map(row => ({
+    tag: row.tag, target_category: row.category.value, target_type_id: Number(row.type.value) || null,
+    size_mode: row.mode.value, layer_index: Number(row.layer.value) || null
+  }));
+}
+
+function refreshControls(row, changeType) {
+  const types = data.available_types[row.category.value] || [];
+  if (changeType) {
+    row.type.replaceChildren(...types.map(t => new Option(t.name + (t.size ? "（" + t.size + "）" : ""), t.id)));
+    const preferred = types.find(t => t.default);
+    if (preferred) row.type.value = String(preferred.id);
   }
+  const selected = types.find(t => t.id === Number(row.type.value));
+  row.type.hidden = !selected;
+  row.mode.hidden = ["keep", "component"].includes(row.category.value);
+  const layers = selected?.layers || [];
+  const lastLayer = row.layer.value;
+  row.layer.replaceChildren(new Option("选择需调整的构造层", ""));
+  layers.forEach((l, i) => row.layer.add(new Option(
+    (i + 1) + ". " + l.material + " · " + Math.round(l.thickness * 1000) + " mm", i + 1)));
+  const structural = layers.map((l, i) => l.function === "Structure" ? i + 1 : 0).filter(Boolean);
+  if (structural.length === 1) row.layer.value = String(structural[0]);
+  if (!changeType && lastLayer && row.previousType === selected?.id) row.layer.value = lastLayer;
+  row.previousType = selected?.id;
+  row.layer.hidden = layers.length < 2 || row.mode.value === "type";
+}
 
-  tbody.innerHTML = groups.map((g, idx) => {
-    const dim = `${g.sample_dx.toFixed(2)} × ${g.sample_dy.toFixed(2)} × ${g.sample_dz.toFixed(2)}`;
-    const catOpts = CATEGORIES.map(c =>
-      `<option value="${c.value}" ${c.value === g.guessed_category ? "selected" : ""}>${c.label}</option>`
-    ).join("");
-    return `
-      <tr data-idx="${idx}">
-        <td><strong></strong></td>
-        <td>${g.count}</td>
-        <td>${dim}</td>
-        <td><select class="cat-select">${catOpts}</select></td>
-        <td><select class="type-select">${buildTypeOptions(g.guessed_category)}</select></td>
-      </tr>
-    `;
-  }).join("");
-
-  tbody.querySelectorAll("tr[data-idx]").forEach(row => {
-    row.querySelector("strong").textContent = groups[Number(row.dataset.idx)].tag;
-    const catSel = row.querySelector(".cat-select");
-    const typeSel = row.querySelector(".type-select");
-    catSel.onchange = () => {
-      typeSel.innerHTML = buildTypeOptions(catSel.value);
-    };
+function renderRows() {
+  tbody.replaceChildren();
+  rows = (Array.isArray(data.groups) ? data.groups : []).map(group => {
+    const tr = tbody.insertRow();
+    const tagCell = tr.insertCell();
+    tagCell.textContent = group.tag;
+    if (typeof group.sample_dx === "number") {
+      const sample = document.createElement("small");
+      sample.textContent = "首件外包尺寸 " + [group.sample_dx, group.sample_dy, group.sample_dz]
+        .map(v => Math.round(v * 1000)).join(" × ") + " mm";
+      tagCell.append(sample);
+    }
+    tr.insertCell().textContent = group.count;
+    const row = {tag:group.tag, category:select("目标类别", Object.entries(categories)),
+      type:select("基础类型", []), mode:select("尺寸来源", [["su","按 SU 实测尺寸"],["type","按所选类型尺寸"]]),
+      layer:select("调整厚度的构造层", [])};
+    row.category.value = group.guessed_category;
+    tr.insertCell().append(row.category);
+    tr.insertCell().append(row.type, row.layer);
+    tr.insertCell().append(row.mode);
+    row.preview = tbody.insertRow().insertCell();
+    row.preview.colSpan = 5;
+    refreshControls(row, true);
+    for (const control of [row.category,row.type,row.mode,row.layer]) {
+      control.onchange = () => {
+        if (control !== row.layer) refreshControls(row, control === row.category);
+        preview();
+      };
+    }
+    return row;
   });
-}
-
-async function scan() {
-  try {
-    setStatus("扫描中...");
-    const res = await api.run("scan_skp_tags", {});
-    scanData = {
-      groups: Array.isArray(res && res.groups) ? res.groups : [],
-      available_types: (res && res.available_types) || {},
-    };
-    renderTable();
-    setStatus(`扫描完成，共发现 ${scanData.groups.length} 个 SU 标签`);
-  } catch (err) {
-    setStatus("扫描失败: " + err.message, true);
+  if (!rows.length) {
+    const cell = tbody.insertRow().insertCell();
+    cell.colSpan = 5;
+    cell.textContent = "未找到带 SketchUp 标签的构件。";
   }
 }
 
-document.querySelector("#btn-scan").onclick = scan;
-
-document.querySelector("#btn-apply").onclick = async () => {
+async function preview(message) {
+  const token = ++generation;
+  applyButton.disabled = true;
+  for (const row of rows) row.preview.textContent = "正在计算规格…";
   try {
-    const mappings = [];
-    tbody.querySelectorAll("tr[data-idx]").forEach(row => {
-      const tag = scanData.groups[Number(row.dataset.idx)].tag;
-      const target_category = row.querySelector(".cat-select").value;
-      const typeVal = row.querySelector(".type-select").value;
-      mappings.push({
-        tag,
-        target_category,
-        target_type_id: typeVal ? Number(typeVal) : null,
-      });
-    });
-    const delete_original = document.querySelector("#chk-delete").checked;
-    setStatus("正在转换...");
-    const res = await api.run("apply_tag_mapping", { mappings, delete_original });
-    setStatus(`转换完成：新建 ${res.converted} 个，删除原网格 ${res.deleted} 个`);
-    await scan();
+    const result = await api.run("preview_tag_mapping", {mappings:mappings()});
+    if (token !== generation) return;
+    let ready = 0;
+    for (const row of rows) {
+      const specs = Object.hasOwn(result.groups, row.tag) ? result.groups[row.tag] : [];
+      row.preview.replaceChildren();
+      if (row.category.value === "keep") { row.preview.textContent = "保留原件"; continue; }
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      const labels = [];
+      details.append(summary);
+      for (const spec of specs) {
+        const title = spec.reason ? "待确认 · " + spec.reason :
+          (spec.action === "create" ? "新建类型 " : "使用 ") + spec.name + (spec.target ? "（" + spec.target + "）" : "");
+        const label = (spec.source ? spec.source + " → " : "") + title + " · " + spec.ids.length + " 个";
+        const line = document.createElement("p");
+        line.textContent = label + " ｜ 构件 ID " + spec.ids.join("、");
+        details.append(line);
+        labels.push(label);
+        if (!spec.reason) ready += spec.ids.length;
+      }
+      summary.textContent = labels.length === 1 ? labels[0] : labels.length + " 项规格与处理结果";
+      row.preview.append(details);
+    }
+    applyButton.disabled = ready === 0;
+    status(message || ("可转换 " + ready + " 个，待确认 " + result.review + " 个"));
   } catch (err) {
-    setStatus("转换失败: " + err.message, true);
+    if (token === generation) status("规格预览失败：" + err.message, true);
   }
+}
+
+async function scan(message) {
+  ++generation;
+  applyButton.disabled = scanButton.disabled = true;
+  tbody.replaceChildren();
+  rows = [];
+  status("正在扫描…");
+  try {
+    data = await api.run("scan_skp_tags", {});
+    renderRows();
+    await preview(message);
+  } catch (err) {
+    status("扫描失败：" + err.message, true);
+  } finally { scanButton.disabled = false; }
+}
+scanButton.onclick = () => scan();
+applyButton.onclick = async () => {
+  const args = {mappings:mappings(), delete_original:document.querySelector("#chk-delete").checked};
+  applyButton.disabled = scanButton.disabled = true;
+  tbody.inert = true;
+  try {
+    const result = await api.run("apply_tag_mapping", args);
+    await scan("已转换 " + result.converted + " 个，删除原件 " + result.deleted + " 个，待确认 " + result.review + " 个");
+  } catch (err) {
+    status("转换失败：" + err.message, true);
+    scanButton.disabled = false;
+    applyButton.disabled = false;
+  } finally { tbody.inert = false; }
 };
-
 scan();

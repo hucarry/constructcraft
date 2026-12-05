@@ -11,7 +11,7 @@
   <header class="header">
     <div>
       <h1>SU 标签 ↔ 族/类型映射</h1>
-      <p>自动识别或手动一一对应 SketchUp 标签到软件原生构件或族类型</p>
+      <p>展开规格预览可查看每组构件 ID。待确认的构件将保留。</p>
     </div>
     <button id="btn-scan">重新扫描模型</button>
   </header>
@@ -22,9 +22,10 @@
         <tr>
           <th>SU 标签 (Tag)</th>
           <th>数量</th>
-          <th>参考尺寸 (m)</th>
-          <th>目标类别 (自动/手动)</th>
-          <th>对应族类型 (Type)</th>
+
+          <th>目标类别</th>
+          <th>基础类型 / 调整层</th>
+          <th>尺寸来源</th>
         </tr>
       </thead>
       <tbody id="mapping-body">
@@ -40,7 +41,7 @@
     </label>
     <div class="actions">
       <span id="status" class="status" aria-live="polite"></span>
-      <button id="btn-apply" class="primary">应用映射并转换</button>
+      <button id="btn-apply" disabled class="primary">应用映射并转换</button>
     </div>
   </footer>
 </body>
