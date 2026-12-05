@@ -133,3 +133,10 @@ details p {
 summary { cursor: pointer; }
 select + select { margin-top: 4px; }
 button:disabled { opacity: .5; cursor: default; }
+.level-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+.level-controls select { margin-top: 4px; }

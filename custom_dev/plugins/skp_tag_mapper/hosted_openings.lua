@@ -95,7 +95,7 @@ function M.appearance(c,task)
   return plan
 end
 
-function M.existing_hosts()
+function M.existing_hosts(project_levels)
   local hosts, by_id = {}, {}
   for _, row in ipairs(ccad.run("elements_list",{category="wall"})) do
     local e = ccad.run("element_get",{id=row.id})
@@ -105,9 +105,10 @@ function M.existing_hosts()
       local dx,dy = p["end"][1]-p.start[1], p["end"][2]-p.start[2]
       local len = math.sqrt(dx*dx+dy*dy)
       if len > 0 then
-        local host = {id=e.id,level=e.level.id,base=p.base_offset,height=e.derived.height,
+        local host = {id=e.id,level=e.level.id,base=project_levels.by_id[e.level.id].elevation+p.base_offset,height=e.derived.height,
           x=p.start[1],y=p.start[2],ux=dx/len,uy=dy/len,length=len,thickness=e.derived.thickness,occupied={},
-          band_ok=not e.pinned and p.top=="Unconnected" and e.group==ccad.null and e.design_option==ccad.null,
+          level_z=project_levels.by_id[e.level.id].elevation,
+          band_ok=not e.pinned and e.group==ccad.null and e.design_option==ccad.null,
           type_id=e.type.id,phase=e.phase_created.id,demolished=e.phase_demolished}
         table.insert(hosts,host)
         by_id[e.id]=host
@@ -133,8 +134,10 @@ function M.existing_hosts()
   return hosts
 end
 
-function M.planned_host(task,catalog)
+function M.planned_host(task,catalog,project_levels)
   local host = M.frame(task.elem,task.box)
+  host.level_z=project_levels.by_id[host.level].elevation
+  host.base=host.level_z+host.base
   host.length = task.box.wall_axis==1 and task.box.dx or task.box.wall_axis==2 and task.box.dy or math.max(task.box.dx,task.box.dy)
   host.x,host.y = host.x-host.ux*host.length/2,host.y-host.uy*host.length/2
   host.height = task.box.dz
@@ -155,7 +158,7 @@ local function existing_gap(task,frame,hosts)
   for _,h in ipairs(hosts) do
     local cx,cy=h.x+h.ux*h.length/2,h.y+h.uy*h.length/2
     local dx,dy=frame.x-cx,frame.y-cy
-    if h.band_ok and h.level==frame.level and math.abs(h.length-task.plan.width)<=tolerance
+    if h.band_ok and math.abs(h.length-task.plan.width)<=tolerance
         and math.abs(frame.ux*h.uy-frame.uy*h.ux)<0.0001
         and math.abs(dx*h.ux+dy*h.uy)<=tolerance
         and math.abs(dx*h.uy-dy*h.ux)<=h.thickness/2+tolerance then
@@ -173,7 +176,7 @@ local function existing_gap(task,frame,hosts)
     -- Fill only the measured doorway span below the lintel; the door
     -- removes that span again. Refuse overlapping wall segments.
     for _,other in ipairs(hosts) do
-      if other~=top and other.level==top.level and other.base<top.base-tolerance
+      if other~=top and other.base<top.base-tolerance
           and other.base+other.height>frame.base+tolerance then
         local dx,dy=other.x-frame.x,other.y-frame.y
         local along=dx*top.ux+dy*top.uy
@@ -187,7 +190,7 @@ local function existing_gap(task,frame,hosts)
       end
     end
     return {host=top,gap=true,lower_lintel=true,offset=top.length/2,sill=0,
-      width=task.plan.width,height=task.plan.height,host_base=frame.base,host_height=top.base+top.height-frame.base}
+      width=task.plan.width,height=task.plan.height,host_base=frame.base-top.level_z,host_height=top.base+top.height-frame.base}
   end
   if not bottom or #bottom.occupied>0 then return nil end
   if bottom.phase~=top.phase or bottom.demolished~=top.demolished
@@ -211,7 +214,11 @@ function M.place(opening,type_id,category)
   local padding=0.011
   local wall=ccad.run("element_get",{id=h.id}).params
   local a,b=wall.start,wall["end"]
-  ccad.run("element_set",{id=h.id,params={height=opening.host_height,base_offset=opening.host_base,
+  local top
+  if type(wall.top)=="table" and wall.top.Level and not opening.lower_lintel then
+    top={Level={level=wall.top.Level.level,offset=wall.top.Level.offset+opening.host_height-h.height}}
+  end
+  ccad.run("element_set",{id=h.id,params={height=opening.host_height,base_offset=opening.host_base,top=top,
     start={a[1]-padding*h.ux,a[2]-padding*h.uy},
     ["end"]={b[1]+padding*h.ux,b[2]+padding*h.uy}}})
   local placed=ccad.run(command,{wall=h.id,type=type_id,offset=opening.offset+padding,sill=opening.sill})
@@ -220,15 +227,16 @@ function M.place(opening,type_id,category)
   return placed
 end
 
-function M.locate(task, hosts)
+function M.locate(task, hosts,project_levels)
   local frame=M.frame(task.elem,task.box)
+  frame.base=frame.base+project_levels.by_id[frame.level].elevation
   local match
   for _,host in ipairs(hosts) do
     local dx,dy=frame.x-host.x,frame.y-host.y
     local u=dx*host.ux+dy*host.uy
     local distance=math.abs(dx*host.uy-dy*host.ux)
     local sill=frame.base-host.base
-    if host.level==frame.level and math.abs(frame.ux*host.ux+frame.uy*host.uy)>=math.cos(math.rad(5))
+    if math.abs(frame.ux*host.ux+frame.uy*host.uy)>=math.cos(math.rad(5))
         and distance <= host.thickness/2 + 0.02 and u-task.plan.width/2 >= 0.01
         and u+task.plan.width/2 <= host.length-0.01 and sill >= -0.00001
         and sill+task.plan.height <= host.height+0.00001 then

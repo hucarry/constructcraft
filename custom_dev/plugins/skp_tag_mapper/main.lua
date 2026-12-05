@@ -1,3 +1,4 @@
+local levels = require("levels")
 local openings = require("hosted_openings")
 local wall_segments = require("wall_segments")
 local measure = require("measure")
@@ -121,7 +122,7 @@ ccad.command {
   end,
 }
 
-local function place(elem, bbox, cat, target_type)
+local function place(elem, bbox, cat, target_type, structural)
   local pos = elem.params.position
   local rotation = elem.params.rotation_deg or 0
   local rad = math.rad(rotation)
@@ -132,6 +133,7 @@ local function place(elem, bbox, cat, target_type)
   local cx, cy = (bbox.min_x+bbox.max_x)/2, (bbox.min_y+bbox.max_y)/2
   local base = (elem.params.base_offset or 0) + bbox.min_z
   local args = {level=elem.level.id, type=target_type}
+  if cat=="wall" or cat=="column" or cat=="floor" then args.structural=structural end
   if cat == "wall" or cat == "beam" then
     if bbox.wall_axis == 1 or (not bbox.wall_axis and bbox.dx >= bbox.dy) then
       args.start, args["end"] = world(bbox.min_x,cy), world(bbox.max_x,cy)
@@ -142,7 +144,7 @@ local function place(elem, bbox, cat, target_type)
       args.height, args.base_offset = bbox.dz, base
       if bbox.square_ends then
         local curve={kind="line",start=args.start,["end"]=args["end"]}
-        return {id=ccad.run("walls_create",{curves={curve},join=false,level=args.level,type=args.type,
+        return {id=ccad.run("walls_create",{curves={curve},join=false,level=args.level,type=args.type,structural=args.structural,
           height=args.height,base_offset=args.base_offset}).ids[1]}
       end
       return ccad.run("wall_create",args)
@@ -151,8 +153,15 @@ local function place(elem, bbox, cat, target_type)
     return ccad.run("beam_create",args)
   end
   if cat == "floor" then
-    args.boundary = {world(bbox.min_x,bbox.min_y), world(bbox.max_x,bbox.min_y),
-      world(bbox.max_x,bbox.max_y), world(bbox.min_x,bbox.max_y)}
+    if bbox.outline then
+      args.boundary = {}
+      for _,point in ipairs(bbox.outline.points) do
+        table.insert(args.boundary,world(cx+point[1],cy+point[2]))
+      end
+    else
+      args.boundary = {world(bbox.min_x,bbox.min_y), world(bbox.max_x,bbox.min_y),
+        world(bbox.max_x,bbox.max_y), world(bbox.min_x,bbox.max_y)}
+    end
     args.offset = base + bbox.dz
     return ccad.run("floor_create",args)
   end
@@ -170,6 +179,7 @@ end
 local function mapping(args, apply)
   local rules, cache, pending = {}, {}, {}
   local catalog = sizing.catalog()
+  local project_levels=levels.project()
   local groups = {}
   for _, rule in ipairs(args.mappings) do
     if rule.target_category ~= "keep" then
@@ -179,7 +189,7 @@ local function mapping(args, apply)
   end
   local hosts, opening_tasks = nil, {}
   for _,rule in pairs(rules) do
-    if openings.supports(rule.target_category) then hosts=openings.existing_hosts(); break end
+    if openings.supports(rule.target_category) then hosts=openings.existing_hosts(project_levels); break end
   end
   local segment_cache = {}
   for _, item in ipairs(ccad.run("elements_list",{category="component"})) do
@@ -188,7 +198,8 @@ local function mapping(args, apply)
     local rule = rules[tag]
     if rule then
       local box = bounds_for_type(cache,elem.type.id)
-      local task = {elem=elem,box=box,cat=rule.target_category,tag=tag}
+      local task = {elem=elem,box=box,cat=rule.target_category,tag=tag,structural=rule.structural}
+      if rule.align_levels~=false then task.binding=levels.source(project_levels,elem,box,task.cat) end
       if task.cat=="wall" and box and box.outline then
         local tid=elem.type.id
         if segment_cache[tid]==nil then segment_cache[tid]=wall_segments(box) or false end
@@ -213,7 +224,7 @@ local function mapping(args, apply)
         if hosts and task.cat=="wall" and not task.plan.reason and not task.reason then
           task.hosts={}
           for i,part in ipairs(task.parts or {box}) do
-            local host=openings.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan},catalog)
+            local host=openings.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan},catalog,project_levels)
             task.hosts[i]=host
             table.insert(hosts,host)
           end
@@ -223,7 +234,7 @@ local function mapping(args, apply)
     end
   end
   for _,task in ipairs(opening_tasks) do
-    if not task.plan.reason then task.placement,task.reason=openings.locate(task,hosts) end
+    if not task.plan.reason then task.placement,task.reason=openings.locate(task,hosts,project_levels) end
     if task.placement and task.plan.su_opening then
       task.plan=openings.appearance(catalog,task)
     end
@@ -241,7 +252,11 @@ local function mapping(args, apply)
         .. " · 距墙起点 " .. math.floor(task.placement.offset*1000+0.5)
         .. (task.cat=="door" and " mm · 门底距宿主底 " or " mm · 窗台距墙底 ") .. math.floor(task.placement.sill*1000+0.5) .. " mm")
       if task.placement and task.placement.gap then location=location .. (task.placement.lower_lintel and " · 向下延伸门上墙并开洞" or " · 延高洞口下墙并开洞") end
+      if task.binding then location=task.binding.description end
       local source=plan.source
+      if task.cat=="floor" and task.box and task.box.outline and not reason then
+        source=string.format("整块楼板 · %d 个边界点 · %s",#task.box.outline.points,source)
+      end
       local name=plan.name
       if task.parts then
         local widths,seen={},{}
@@ -269,7 +284,7 @@ local function mapping(args, apply)
     for tag, group in pairs(groups) do result[tag] = group.specs end
     return {groups=result, review=review}
   end
-  local replaced = {}
+  local replaced, bind_ids = {}, {}
   for _, task in ipairs(pending) do
     if not task.reason and not task.plan.reason then
       local id=sizing.materialize(catalog,task.plan)
@@ -279,12 +294,19 @@ local function mapping(args, apply)
       else
         for i,part in ipairs(task.parts or {task.box}) do
           local part_type=task.plans and sizing.materialize(catalog,task.plans[i]) or id
-          local created=place(task.elem,part,task.cat,part_type)
+          local created=place(task.elem,part,task.cat,part_type,task.structural)
+          if task.binding then table.insert(bind_ids,created.id) end
           if task.hosts then task.hosts[i].id=created.id end
         end
       end
       table.insert(replaced,task.elem.id)
     end
+  end
+  -- Final wall extents can change when a door or window occupies a band.
+  for _,id in ipairs(bind_ids) do
+    local e=ccad.run("element_get",{id=id})
+    local ok,why=levels.apply(project_levels,e,{mode="preserve"})
+    if not ok then error(why) end
   end
   if args.delete_original ~= false and #replaced > 0 then ccad.run("elements_delete",{ids=replaced}) end
   return {converted=#replaced, deleted=args.delete_original ~= false and #replaced or 0, review=review}

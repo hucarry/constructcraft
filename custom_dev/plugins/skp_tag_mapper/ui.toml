@@ -6,3 +6,10 @@ title = "SketchUp 标签 ↔ 族映射"
 entry = "ui/index.html"
 width = 720
 height = 680
+
+[[panels]]
+command = "open_levels"
+title = "项目标高对齐"
+entry = "ui/levels.html"
+width = 820
+height = 640

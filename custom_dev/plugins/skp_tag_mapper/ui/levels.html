@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>项目标高对齐</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="levels.js" defer></script>
+</head>
+<body>
+  <header class="header"><h1>项目标高对齐</h1><button id="refresh">重新读取项目</button></header>
+  <div class="level-controls">
+    <label>构件范围<select id="group"></select></label>
+    <label>对齐方式<select id="mode"><option value="preserve">关联标高，保留现有位置</option><option value="snap">贴齐标高，偏移归零</option></select></label>
+    <label>底部 / 参考标高<select id="level"></select></label>
+    <label>墙柱顶部标高<select id="top"></select></label>
+  </div>
+  <main class="table-wrap"><table>
+    <thead><tr><th><input id="all" type="checkbox" aria-label="选择全部可对齐构件"></th><th>构件 ID</th><th>类别</th><th>当前标高</th><th>对齐预览</th></tr></thead>
+    <tbody id="items"></tbody>
+  </table></main>
+  <footer class="footer"><span id="status" class="status" aria-live="polite"></span><button class="primary" id="apply" disabled>对齐选中构件</button></footer>
+</body>
+</html>

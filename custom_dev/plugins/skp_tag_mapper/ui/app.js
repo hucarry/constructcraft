@@ -21,11 +21,14 @@ function select(label, options) {
 function mappings() {
   return rows.map(row => ({
     tag: row.tag, target_category: row.category.value, target_type_id: Number(row.type.value) || null,
+    align_levels: document.querySelector("#align-levels").checked,
+    ...(!row.role.hidden && row.role.value ? {structural: row.role.value === "structural"} : {}),
     size_mode: row.mode.value, layer_index: Number(row.layer.value) || null
   }));
 }
 
 function refreshControls(row, changeType) {
+  row.role.hidden = !["wall","column","floor"].includes(row.category.value);
   const types = data.available_types[row.category.value] || [];
   if (changeType) {
     row.type.replaceChildren(...types.map(t => new Option(t.name + (t.size ? "（" + t.size + "）" : ""), t.id)));
@@ -65,15 +68,18 @@ function renderRows() {
     tr.insertCell().textContent = group.count;
     const row = {tag:group.tag, category:select("目标类别", Object.entries(categories)),
       type:select("基础类型", []), mode:select("尺寸来源", [["su","按 SU 实测尺寸"],["type","按所选类型尺寸"]]),
+      role:select("构件用途", [["","按类型默认用途"],["structural","结构"],["architectural","建筑"]]),
       layer:select("调整厚度的构造层", [])};
     row.category.value = group.guessed_category;
-    tr.insertCell().append(row.category);
+    if (/^S[-_]|结构|剪力墙/i.test(group.tag)) row.role.value = "structural";
+    else if (/^A[-_]|建筑/i.test(group.tag)) row.role.value = "architectural";
+    tr.insertCell().append(row.category,row.role);
     tr.insertCell().append(row.type, row.layer);
     tr.insertCell().append(row.mode);
     row.preview = tbody.insertRow().insertCell();
     row.preview.colSpan = 5;
     refreshControls(row, true);
-    for (const control of [row.category,row.type,row.mode,row.layer]) {
+    for (const control of [row.category,row.type,row.mode,row.layer,row.role]) {
       control.onchange = () => {
         if (control !== row.layer) refreshControls(row, control === row.category);
         preview();
@@ -138,6 +144,7 @@ async function scan(message) {
     status("扫描失败：" + err.message, true);
   } finally { scanButton.disabled = false; }
 }
+document.querySelector("#align-levels").onchange = () => preview();
 scanButton.onclick = () => scan();
 applyButton.onclick = async () => {
   const args = {mappings:mappings(), delete_original:document.querySelector("#chk-delete").checked};

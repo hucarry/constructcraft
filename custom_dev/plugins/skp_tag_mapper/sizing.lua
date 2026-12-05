@@ -204,7 +204,7 @@ function M.resolve(c, rule, box)
   end
   if openings.supports(cat) then return openings.type_plan(c.types[selected.id],box) end
   if cat=="column" and box.outline then return column_plan(c,c.types[selected.id],rows,box,rule.size_mode) end
-  if not box.rectangular then return {reason="斜向、开洞或非矩形网格，需核对几何"} end
+  if not box.rectangular and not (cat=="floor" and box.outline) then return {reason="斜向、开洞或非矩形网格，需核对几何"} end
   local a,b = part_size(cat,box)
   if rule.size_mode == "type" then
     return {action="reuse", id=selected.id, name=selected.name, source=label(a,b), target=selected.size}

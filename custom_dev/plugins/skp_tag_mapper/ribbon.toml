@@ -24,3 +24,11 @@ size = "large"
 label = "更新推拉门符号"
 command = "repair_door_symbols"
 tooltip = "更新已转换的 SU 推拉门平面符号"
+
+[[tabs.panels.items]]
+id = "align_levels"
+kind = "button"
+size = "large"
+label = "标高对齐"
+command = "open_levels"
+tooltip = "将墙、柱、梁、板关联到项目标高"

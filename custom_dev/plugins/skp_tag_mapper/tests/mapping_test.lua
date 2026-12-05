@@ -438,3 +438,81 @@ function test_sliding_plan_for_named_and_wide_doors()
   end
   t.eq(ccad.run("skp_tag_mapper__repair_door_symbols",{}).updated,0)
 end
+function test_converted_wall_and_column_take_architectural_and_structural_constraints()
+  local t=ccad.test
+  local upper=ccad.run("levels_list",{})[2].id
+  tagged_component(nil,box_type("Architectural",0.22,0.35,2.87),"A-Column")
+  tagged_component(nil,box_type("Structural",4,0.24,2.8),"S-Wall")
+  local args={mappings={{tag="A-Column",target_category="column",structural=false},
+    {tag="S-Wall",target_category="wall",structural=true,layer_index=2}}}
+  t.eq(ccad.run("skp_tag_mapper__apply_tag_mapping",args).converted,2)
+  local col=ccad.run("element_get",{id=ccad.run("elements_list",{category="column"})[1].id})
+  local wall=ccad.run("element_get",{id=ccad.run("elements_list",{category="wall"})[1].id})
+  t.eq(col.params.structural,false)
+  t.eq(col.params.top.Level.level,upper)
+  t.near(col.params.top.Level.offset,-0.13,1e-8)
+  t.eq(wall.params.structural,true)
+  t.eq(wall.params.top.Level.level,upper)
+  t.near(wall.params.top.Level.offset,-0.2,1e-8)
+end
+function test_window_import_after_host_reassigned_from_source_level()
+  local t=ccad.test
+  local first,upper=table.unpack(ccad.run("levels_list",{}))
+  local wall=ccad.run("wall_create",{start={0,0},["end"]={5,0},level=first.id,base_offset=3,height=3}).id
+  ccad.run("skp_tag_mapper__apply_levels",{ids={wall},level=upper.id,mode="preserve"})
+  t.eq(ccad.run("element_get",{id=wall}).level.id,upper.id)
+  mapped_window("Window",1,-0.05,0,3.9,box_type("Upper window",1.2,0.10,1.2))
+  local result=ccad.run("skp_tag_mapper__apply_tag_mapping",{mappings={{tag="Window",target_category="window"}}})
+  t.eq(result.converted,1)
+  local win=ccad.run("element_get",{id=ccad.run("elements_list",{category="window"})[1].id})
+  t.eq(win.level.id,upper.id)
+  t.near(win.params.sill_height,0.9,1e-8)
+end
+function test_import_level_controls_both_short_and_tall_walls()
+  local t=ccad.test
+  local middle=ccad.run("levels_list",{})[2].id
+  local upper=ccad.run("level_create",{name="Upper",elevation=7.5}).id
+  ccad.run("level_create",{name="Roof",elevation=10})
+  local short=tagged_component(middle,box_type("Low parapet",3,0.2,0.5),"Wall")
+  ccad.run("element_set",{id=short,params={base_offset=-0.2}})
+  tagged_component(middle,box_type("Tall wall",3,0.2,7),"Wall")
+  local rule={tag="Wall",target_category="wall",layer_index=2}
+  local preview=ccad.run("skp_tag_mapper__preview_tag_mapping",{mappings={rule}})
+  for _,row in ipairs(preview.groups.Wall) do t.ok(row.location:find("Upper",1,true)) end
+  t.eq(ccad.run("skp_tag_mapper__apply_tag_mapping",{mappings={rule}}).converted,2)
+  for i,row in ipairs(ccad.run("elements_list",{category="wall"})) do
+    local e=ccad.run("element_get",{id=row.id})
+    t.eq(e.level.id,middle)
+    t.eq(e.params.top.Level.level,upper)
+    t.near(e.params.base_offset,i==1 and -0.2 or 0,1e-8)
+    t.near(e.derived.height,i==1 and 0.5 or 7,1e-8)
+  end
+end
+function test_concave_floor_preserves_rotated_boundary_and_top()
+  local t=ccad.test
+  local footprint={{0,0},{4,0},{4,1},{2,1},{2,3},{0,3}}
+  local id=tagged_prism("Polygon slab",footprint)
+  ccad.run("element_set",{id=id,params={rotation_deg=90,base_offset=-0.4}})
+  local rule={tag="S-Column",target_category="floor",structural=true,layer_index=2}
+  local args={mappings={rule}}
+  local preview=ccad.run("skp_tag_mapper__preview_tag_mapping",args)
+  t.eq(preview.review,0)
+  t.ok(preview.groups["S-Column"][1].source:find("6 个边界点",1,true))
+  t.eq(ccad.run("skp_tag_mapper__apply_tag_mapping",args),{converted=1,deleted=1,review=0})
+  local floors=ccad.run("elements_list",{category="floor"})
+  t.eq(#floors,1)
+  local slab=ccad.run("element_get",{id=floors[1].id})
+  t.eq(slab.params.structural,true)
+  t.eq(#slab.params.boundary,#footprint)
+  for _,point in ipairs(footprint) do
+    local found=false
+    for _,p in ipairs(slab.params.boundary) do
+      if math.abs(p[1]-(4-point[2]))<1e-6 and math.abs(p[2]-(6+point[1]))<1e-6 then found=true end
+    end
+    t.ok(found)
+  end
+  t.near(slab.derived.volume,8*3.2,1e-6)
+  local level=ccad.run("levels_list",{})[2]
+  t.eq(slab.level.id,level.id)
+  t.near(level.elevation+slab.params.height_offset,3,1e-8)
+end
