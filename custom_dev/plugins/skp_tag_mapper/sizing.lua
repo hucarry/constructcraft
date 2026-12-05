@@ -1,5 +1,6 @@
 -- Resolve native construction types without editing the project during preview.
 local column_outline = require("column_outline")
+local windows = require("windows")
 local M = {}
 
 local function mm(value)
@@ -38,7 +39,10 @@ function M.types(c, cat)
         local t = ccad.run("type_get", {type=row.id})
         c.types[row.id] = t
         local p = t.params
-        if p.layers then
+        if cat == "window" then
+          local w,h = windows.dimensions(t)
+          if w and h then row.size = label(mm(w),mm(h)) end
+        elseif p.layers then
           row.layers = p.layers
           row.size = label(mm(layers_total(p.layers)))
         elseif p.profile then
@@ -53,7 +57,7 @@ function M.types(c, cat)
 end
 
 local function part_size(cat, b)
-  if cat == "wall" then return mm(math.min(b.dx,b.dy)) end
+  if cat == "wall" then return mm(b.wall_thickness or math.min(b.dx,b.dy)) end
   if cat == "floor" then return mm(b.dz) end
   if cat == "column" then return mm(b.dx), mm(b.dy) end
   return mm(math.min(b.dx,b.dy)), mm(b.dz)
@@ -193,6 +197,12 @@ function M.resolve(c, rule, box)
   if not selected then return {reason="请选择有效的基础类型"} end
   if not box then return {reason="缺少可测量的网格"} end
   if cat == "component" then return {action="reuse", id=selected.id, name=selected.name} end
+  if cat=="window" and rule.size_mode~="type" then
+    local width,height=math.max(box.dx,box.dy),box.dz
+    if width<0.001 or height<0.001 then return {reason="窗的外包尺寸无效"} end
+    return {su_window=true,width=width,height=height,source=label(mm(width),mm(height))}
+  end
+  if cat=="window" then return windows.type_plan(c.types[selected.id],box) end
   if cat=="column" and box.outline then return column_plan(c,c.types[selected.id],rows,box,rule.size_mode) end
   if not box.rectangular then return {reason="斜向、开洞或非矩形网格，需核对几何"} end
   local a,b = part_size(cat,box)
@@ -207,6 +217,10 @@ end
 
 function M.materialize(c, plan)
   if plan.id then return plan.id end
+  if plan.window_def then
+    plan.id=ccad.run("component_create",{name=plan.name,def=plan.window_def}).id
+    return plan.id
+  end
   local patch = plan.patch
   if plan.outline then
     local geometry=plan.geometry

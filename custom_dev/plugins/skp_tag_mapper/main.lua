@@ -1,3 +1,5 @@
+local windows = require("windows")
+local wall_segments = require("wall_segments")
 local measure = require("measure")
 local sizing = require("sizing")
 
@@ -31,7 +33,10 @@ end
 
 local function guess_category(tag, bbox)
   local lower = string.lower(tag or "")
-  if string.find(lower, "wall") or string.find(tag, "墙") then
+  if string.find(lower,"door") or string.find(tag,"门") then return "keep" end
+  if string.find(lower, "window") or string.find(tag, "窗") then
+    return "window"
+  elseif string.find(lower, "wall") or string.find(tag, "墙") then
     return "wall"
   elseif string.find(lower, "col") or string.find(tag, "柱") then
     return "column"
@@ -105,7 +110,7 @@ ccad.command {
 
     local available_types = {}
     local catalog = sizing.catalog()
-    for _, cat in ipairs({ "wall", "column", "beam", "floor", "component" }) do
+    for _, cat in ipairs({ "wall", "column", "beam", "floor", "window", "component" }) do
       available_types[cat] = sizing.types(catalog, cat)
     end
 
@@ -128,13 +133,18 @@ local function place(elem, bbox, cat, target_type)
   local base = (elem.params.base_offset or 0) + bbox.min_z
   local args = {level=elem.level.id, type=target_type}
   if cat == "wall" or cat == "beam" then
-    if bbox.dx >= bbox.dy then
+    if bbox.wall_axis == 1 or (not bbox.wall_axis and bbox.dx >= bbox.dy) then
       args.start, args["end"] = world(bbox.min_x,cy), world(bbox.max_x,cy)
     else
       args.start, args["end"] = world(cx,bbox.min_y), world(cx,bbox.max_y)
     end
     if cat == "wall" then
       args.height, args.base_offset = bbox.dz, base
+      if bbox.square_ends then
+        local curve={kind="line",start=args.start,["end"]=args["end"]}
+        return {id=ccad.run("walls_create",{curves={curve},join=false,level=args.level,type=args.type,
+          height=args.height,base_offset=args.base_offset}).ids[1]}
+      end
       return ccad.run("wall_create",args)
     end
     args.top_offset = base + bbox.dz
@@ -167,31 +177,91 @@ local function mapping(args, apply)
       groups[rule.tag] = {specs=ccad.array(), by_spec={}}
     end
   end
-  local review = 0
+  local hosts, window_tasks = nil, {}
+  for _,rule in pairs(rules) do
+    if rule.target_category=="window" then hosts=windows.existing_hosts(); break end
+  end
+  local segment_cache = {}
   for _, item in ipairs(ccad.run("elements_list",{category="component"})) do
     local elem = ccad.run("element_get",{id=item.id})
     local tag = extract_skp_tag(elem)
     local rule = rules[tag]
     if rule then
       local box = bounds_for_type(cache,elem.type.id)
-      local plan = sizing.resolve(catalog,rule,box)
-      if plan.reason then review = review + 1 end
-      if apply then
-        if not plan.reason then
-          pending[#pending+1] = {elem=elem, box=box, cat=rule.target_category, plan=plan}
+      local task = {elem=elem,box=box,cat=rule.target_category,tag=tag}
+      if task.cat=="wall" and box and box.outline then
+        local tid=elem.type.id
+        if segment_cache[tid]==nil then segment_cache[tid]=wall_segments(box) or false end
+        local parts=segment_cache[tid]
+        if parts then
+          task.parts,task.plans=parts,{}
+          for i,part in ipairs(parts) do
+            local plan=sizing.resolve(catalog,rule,part)
+            task.plans[i]=plan
+            if plan.reason then task.reason=plan.reason end
+          end
+          task.plan=task.plans[1]
+        else
+          task.plan={reason="无法确定等厚直墙的中心线，请核对墙形"}
         end
       else
-        local group = groups[tag]
-        local key = ccad.json.encode({plan.reason or "",plan.source or "",plan.name or ""})
-        local row = group.by_spec[key]
-        if not row then
-          row = {action=plan.action, name=plan.name, source=plan.source, target=plan.target,
-            reason=plan.reason, ids=ccad.array()}
-          group.by_spec[key] = row
-          table.insert(group.specs,row)
-        end
-        table.insert(row.ids,item.id)
+        task.plan=sizing.resolve(catalog,rule,box)
       end
+      if task.cat=="window" then
+        table.insert(window_tasks,task)
+      else
+        if hosts and task.cat=="wall" and not task.plan.reason and not task.reason then
+          task.hosts={}
+          for i,part in ipairs(task.parts or {box}) do
+            local host=windows.planned_host({elem=elem,box=part,plan=task.plans and task.plans[i] or task.plan},catalog)
+            task.hosts[i]=host
+            table.insert(hosts,host)
+          end
+        end
+        table.insert(pending,task)
+      end
+    end
+  end
+  for _,task in ipairs(window_tasks) do
+    if not task.plan.reason then task.placement,task.reason=windows.locate(task,hosts) end
+    if task.placement and task.plan.su_window then
+      task.plan=windows.appearance(catalog,task)
+    end
+    table.insert(pending,task)
+  end
+  local review = 0
+  for _,task in ipairs(pending) do
+    local plan=task.plan
+    local reason=task.reason or plan.reason
+    if reason then review=review+1 end
+    if not apply then
+      local group=groups[task.tag]
+      local host=task.placement and task.placement.host
+      local location=host and ((host.source and "待建墙 #" or "墙 #") .. (host.source or host.id)
+        .. " · 距墙起点 " .. math.floor(task.placement.offset*1000+0.5)
+        .. " mm · 窗台距墙底 " .. math.floor(task.placement.sill*1000+0.5) .. " mm")
+      if task.placement and task.placement.gap then location=location .. " · 延高窗下墙并开洞" end
+      local source=plan.source
+      local name=plan.name
+      if task.parts then
+        local widths,seen={},{}
+        for _,part in ipairs(task.parts) do
+          local width=math.floor(part.wall_thickness*1000+0.5)
+          if not seen[width] then table.insert(widths,width); seen[width]=true end
+        end
+        table.sort(widths)
+        if #widths>1 then name="逐段匹配墙类型" end
+        source=string.format("拆为 %d 段直墙 · %s mm",#task.parts,table.concat(widths," / "))
+      end
+      local key=ccad.json.encode({reason or "",source or "",plan.name or "",location or ""})
+      local row=group.by_spec[key]
+      if not row then
+        row={action=plan.action,name=name,source=source,target=plan.target,
+          reason=reason,location=location,ids=ccad.array()}
+        group.by_spec[key]=row
+        table.insert(group.specs,row)
+      end
+      table.insert(row.ids,task.elem.id)
     end
   end
   if not apply then
@@ -201,8 +271,20 @@ local function mapping(args, apply)
   end
   local replaced = {}
   for _, task in ipairs(pending) do
-    place(task.elem,task.box,task.cat,sizing.materialize(catalog,task.plan))
-    table.insert(replaced,task.elem.id)
+    if not task.reason and not task.plan.reason then
+      local id=sizing.materialize(catalog,task.plan)
+      if task.placement then
+        local opening=task.placement
+        windows.place(opening,id)
+      else
+        for i,part in ipairs(task.parts or {task.box}) do
+          local part_type=task.plans and sizing.materialize(catalog,task.plans[i]) or id
+          local created=place(task.elem,part,task.cat,part_type)
+          if task.hosts then task.hosts[i].id=created.id end
+        end
+      end
+      table.insert(replaced,task.elem.id)
+    end
   end
   if args.delete_original ~= false and #replaced > 0 then ccad.run("elements_delete",{ids=replaced}) end
   return {converted=#replaced, deleted=args.delete_original ~= false and #replaced or 0, review=review}

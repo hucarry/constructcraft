@@ -94,8 +94,8 @@ function M.extract(meshes, lo, hi)
   local cap_area = {0,0}
   local x0,y0=(lo[1]+hi[1])/2,(lo[2]+hi[2])/2
   local height=snap(hi[3]-lo[3])
-  -- Bound grid arithmetic to the native structural profile dimensions.
-  if height < 100 or hi[1]-lo[1]>10 or hi[2]-lo[2]>10 then return nil end
+  -- Bound grid arithmetic for either a wall footprint or a column section.
+  if height < 100 or hi[1]-lo[1]>200 or hi[2]-lo[2]>200 then return nil end
   for _,mesh in ipairs(meshes) do
     for _,face in ipairs(mesh.faces) do
       local poly, z, bottom, top = {}, {}, true, true
