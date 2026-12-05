@@ -6,6 +6,8 @@ try {
         'structural_cuts_preview_apply_reverse_and_undo',
         'joined_geometry_counts_shared_volume_once',
         'beam_cuts_wall_above_hosted_opening',
+        'merging_opening_host_preserves_directed_cuts_and_undo',
+        'nearly_flush_beam_cut_leaves_no_full_height_wall_skin',
         'joined_geometry_follows_the_cutting_order'
     )
     foreach ($case in $cases) {
