@@ -210,6 +210,21 @@ function M.resolve(c, rule, box)
     return {action="reuse", id=selected.id, name=selected.name, source=label(a,b), target=selected.size}
   end
   local index = tonumber(rule.layer_index)
+  if rule.measured_layers and rows and selected.layers then
+    -- Preserve finishes where possible. Adjust the thickest structural layer of
+    -- the default assembly, falling back to a fitting layer only when necessary.
+    local delta = a/1000 - layers_total(selected.layers)
+    local best,rank
+    for i,layer in ipairs(selected.layers) do
+      if layer.thickness+delta >= 0.001 then
+        local priority = (layer["function"]=="Structure" and 1 or 0)
+        if not best or priority>rank or (priority==rank and layer.thickness>selected.layers[best].thickness) then
+          best,rank=i,priority
+        end
+      end
+    end
+    index=best
+  end
   local key = table.concat({selected.id, a, b or 0, index or 0}, "/")
   if not c.plans[key] then c.plans[key] = plan_type(c, c.types[selected.id], rows, a,b,index) end
   return c.plans[key]

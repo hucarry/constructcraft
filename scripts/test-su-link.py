@@ -126,6 +126,32 @@ def test(folder):
     assert report()["totals"]["skirting"]["quantity"] == 7
     assert sync([],12,removed=["704"])["delete"] == 1
     assert "skirting" not in report()["totals"]
+    def slab_and_host_regression():
+        # Template finishes remain fixed while the core takes the measured thickness.
+        slab = box("801","floor",[20,0,0],[3,2,.05])
+        lower = box("802","wall",[20,0,0],[1,.12,.9])
+        lintel = box("803","wall",[20,0,2.1],[1,.12,.7])
+        opening = box("804","window",[20,0,.9],[1,.12,1.2])
+        head = box("805","wall",[24,0,2.1],[.9,.12,.7])
+        doorway = box("806","door",[24,0,0],[.9,.12,2.1])
+        bands = [slab,lower,lintel,opening,head,doorway]
+        assert sync(bands,13,False)["create"] == 5
+        result = sync(bands,13)
+        assert result["applied"] and result["create"] == 5, result
+        assert sync(bands,13)["unchanged"] == 6
+        host = next(e for e in elements("wall") if
+            (run("plugin_data_get", dict(plugin="skp_tag_mapper", element=e["id"])) or {}).get("upper_source")=="803")
+        assert abs(element(host["id"])["derived"]["thickness"]-.12)<1e-7
+        mapped = run("plugin_data_get", dict(plugin="skp_tag_mapper"))["sync"]["paths"]
+        assert mapped["803"]["ids"] == mapped["802"]["ids"] == [host["id"]]
+        assert element(mapped["804"]["ids"][0])["params"]["host"] == host["id"]
+        assert sync([],14,removed=["803"])["review"]
+        raised = box("804","window",[20,0,1.0],[1,.12,1.2])
+        assert sync([raised],15)["update"] == 1
+        assert abs(element(mapped["804"]["ids"][0])["params"]["sill_height"]-1)<1e-7
+        floor = element(mapped["801"]["ids"][0])
+        layers = run("type_get", {"type":floor["type"]["id"]})["params"]["layers"]
+        assert abs(sum(v["thickness"] for v in layers)-.05)<1e-7
     exported = run("skp_tag_mapper__sync_reference", dict(path=str(reference)))
     assert exported["elements"] >= 4 and reference.stat().st_size > 0
     imported = cli("run", "skp_import", json.dumps(dict(path=str(reference))))
@@ -139,7 +165,9 @@ def test(folder):
         dict(command="plugin_data_get",args=dict(plugin="skp_tag_mapper"))]))
     steps = cli("script", macro)
     assert steps[-2]["result"] == [] and steps[-1]["result"] is None, steps[-2:]
-    print("SU link: preview, two storeys, duplicate paths, hosted updates, replay, conflict, delete, undo and SKP round trip passed")
+    project = folder / "wall-bands.ccad"
+    slab_and_host_regression()
+    print("SU link: selection sync, shared opening hosts, measured layers, undo and SKP round trip passed")
 
 
 if __name__ == "__main__":

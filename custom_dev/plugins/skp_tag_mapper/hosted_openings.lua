@@ -246,9 +246,11 @@ function M.locate(task, hosts,project_levels)
     local u=dx*host.ux+dy*host.uy
     local distance=math.abs(dx*host.uy-dy*host.ux)
     local sill=frame.base-host.base
+    -- An existing opening can already occupy its host's entire measured span.
+    local jamb=host.id and host.id==task.previous_host and -0.000001 or 0.01
     if not host.reserved and math.abs(frame.ux*host.ux+frame.uy*host.uy)>=math.cos(math.rad(5))
-        and distance <= host.thickness/2 + 0.02 and u-task.plan.width/2 >= 0.01
-        and u+task.plan.width/2 <= host.length-0.01 and sill >= -0.00001
+        and distance <= host.thickness/2 + 0.02 and u-task.plan.width/2 >= jamb
+        and u+task.plan.width/2 <= host.length-jamb and sill >= -0.00001
         and sill+task.plan.height <= host.height+0.00001 then
       if match then return nil,"多个宿主墙符合位置条件" end
       match={host=host,offset=u,sill=math.max(0,sill),width=task.plan.width,height=task.plan.height}

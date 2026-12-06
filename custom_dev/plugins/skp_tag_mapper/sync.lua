@@ -155,15 +155,18 @@ local function make_plan(row, old, ctx)
     -- Segment order is stable for unchanged topology. A multi-segment edit can reorder
     -- otherwise indistinguishable hosts. Require review instead of guessing identity.
     if old and #parts>1 then return nil,"多段墙几何变化，请核对分段对应关系" end
-    local rule={target_category=cat,layer_index=1}
+    local rule={target_category=cat,measured_layers=true}
     local plan=sizing.resolve(ctx.catalog,rule,part)
     if plan.reason then return nil,plan.reason end
     local item={type_plan=plan,level=task.elem.level.id,cat=cat,structural=task.structural,id=old and old.ids[i]}
     if openings.supports(cat) then
       task.plan=plan
+      task.previous_host=item.id and ctx.current[item.id].params.host
       local placement,why=openings.locate(task,ctx.hosts,ctx.project)
       if not placement then return nil,why end
-      if placement.gap then return nil,"宿主墙需要先在标签映射器中合并" end
+      if placement.gap and (item.id or not placement.host.new_source or (placement.upper and not placement.upper.new_source)) then
+        return nil,"已有分段墙承载独立数据，请先核对宿主墙"
+      end
       if item.id and ctx.current[item.id].params.host~=placement.host.id then return nil,"门窗宿主已变化" end
       task.placement=placement
       item.type_plan=openings.appearance(ctx.catalog,task)
@@ -174,6 +177,7 @@ local function make_plan(row, old, ctx)
       if cat=="wall" then
         local h=openings.planned_host({elem=task.elem,box=part,plan=plan},ctx.catalog,ctx.project)
         h.id=item.id
+        h.new_source=not item.id
         if item.id then
           for j,host in ipairs(ctx.hosts) do
             if host.id==item.id then h.occupied=host.occupied; table.remove(ctx.hosts,j); break end
@@ -282,7 +286,11 @@ local function exchange(p,apply,allow_copy)
         local ok,e=pcall(ccad.run,"element_get",{id=id})
         local mark=ok and ccad.data.get(id)
         local category=interior[old.kind] and "component" or old.kind
-        if not ok or e.category~=category or type(mark)~="table" or mark.source_path~=path then review(path,"CC 对应构件已删除或替换"); return end
+        if not ok or e.category~=category or type(mark)~="table" or
+          (mark.source_path~=path and mark.upper_source~=path) then review(path,"CC 对应构件已删除或替换"); return end
+        if old.digest~=digest and (mark.upper_source or mark.lintel_source) then
+          review(path,"此墙段与门窗共用宿主，修改或删除前请核对洞口与宿主"); return
+        end
         ctx.current[id]=e
         if old.digest~=digest and (e.pinned or snapshot(e)~=old.base[i]) then review(path,"CC 构件也已编辑或固定"); return end
       end
@@ -336,11 +344,17 @@ local function exchange(p,apply,allow_copy)
         entry.parts=parts
         local action=entry.old and "update" or "create"
         result[action]=result[action]+#parts
+        for _,part in ipairs(parts) do
+          if part.opening and part.opening.upper then result.create=result.create-1 end
+        end
       end
     end
   end
   if not apply or #result.review>0 then return result end
   local changed=false
+  -- Record source mappings after the engine has consolidated the new wall bands.
+  -- Both source paths then reference the surviving host, including after save/undo.
+  local merged,host_marks={},{}
   local ids=ccad.array()
   for id in pairs(deleting) do table.insert(ids,id) end
   if #ids>0 then
@@ -360,7 +374,13 @@ local function exchange(p,apply,allow_copy)
       for _,part in ipairs(entry.parts) do
         local id=write_part(part,ctx.catalog)
         table.insert(record.ids,id)
-        ccad.data.set(id,{source_path=row.path,finish=finishes.labels[row.kind] and row.kind or nil})
+        local opening=part.opening
+        if opening and opening.gap then
+          local host=opening.host
+          if opening.upper then merged[opening.upper.id]=host.id end
+          host_marks[host.id]={source_path=host.source,upper_source=opening.upper and opening.upper.source,
+            lintel_source=opening.lower_lintel and true or nil}
+        end
       end
       state.paths[row.path]=record
       changed=true
@@ -369,7 +389,12 @@ local function exchange(p,apply,allow_copy)
   for _,entry in ipairs(queue) do
     if entry.parts then
       local record=state.paths[entry.row.path]
-      for _,id in ipairs(record.ids) do table.insert(record.base,snapshot(ccad.run("element_get",{id=id}))) end
+      for i,id in ipairs(record.ids) do
+        id=merged[id] or id
+        record.ids[i]=id
+        ccad.data.set(id,host_marks[id] or {source_path=entry.row.path,finish=finishes.labels[entry.row.kind] and entry.row.kind or nil})
+        table.insert(record.base,snapshot(ccad.run("element_get",{id=id})))
+      end
     end
   end
   if changed then data.sync=state; ccad.data.set(nil,data) end
