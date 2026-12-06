@@ -74,6 +74,8 @@ The detailed notes (types, functions, invariants, commands and app entry points 
 - [`docs/architecture/site-sun-render.md`](docs/architecture/site-sun-render.md) — Site location, Sun studies, Rendering.
 - [`docs/architecture/app.md`](docs/architecture/app.md) — cc_app, Radial tool menu, HTML plugin panels, Declarative plugin ribbon, Online component library (3D CraftHouse), Component thumbnails, Plugin command forms, Plugins tab and plugin settings, Plugin console, reload and developer mode, Plugin jobs and external programs, Tools in the 3D view, Title bar, Component tool tab, Scale picker, View bar, Home components, Microsoft Store package.
 
+The SketchUp selection link and reference export are described in [interop.md](docs/architecture/interop.md).
+
 The custom structural cuts plugin and directed geometry joins are described in [geometry.md](docs/architecture/geometry.md).
 
 ## UI conventions

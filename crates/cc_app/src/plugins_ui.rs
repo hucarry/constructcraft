@@ -138,6 +138,8 @@ enum ToolTest {
 pub struct Plugins {
     pub ribbon: crate::ribbon::plugins::Runtime,
     pub html: crate::html_panels::Runtime,
+    /// Successful file choices by project, plugin, and schema-defined input group, most recent first.
+    pub input_paths: Vec<(String, String)>,
     /// The Plugins window is open.
     pub open: bool,
     pub tab: Tab,

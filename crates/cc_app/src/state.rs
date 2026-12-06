@@ -297,6 +297,7 @@ pub struct AppState {
     pub textures_to_free: Vec<egui::TextureId>,
     /// Bumped whenever the document is replaced (new/open).
     pub generation: u64,
+    pub su_link: Option<crate::su_link::Receiver>,
     /// The home screen is shown instead of the project.
     pub show_home: bool,
     /// A project is open (false after "Close Project" and at startup without
@@ -426,6 +427,7 @@ impl AppState {
             quit_confirmed: false,
             textures_to_free: Vec::new(),
             generation: 0,
+            su_link: None,
             show_home: false,
             project_open: true,
             recent: Vec::new(),

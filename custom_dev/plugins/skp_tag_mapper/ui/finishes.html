@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>装修工程量</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="finishes.js"></script>
+</head>
+<body>
+  <header class="header"><h1>装修工程量</h1><button id="refresh">重新计算</button></header>
+  <div class="table-wrap">
+    <table><caption>分类汇总</caption>
+      <thead><tr><th>类别</th><th>构件数</th><th>工程量</th></tr></thead>
+      <tbody id="totals"></tbody>
+    </table>
+    <table><caption>构件明细</caption>
+      <thead><tr><th>构件 ID</th><th>标高</th><th>类别</th><th>名称</th><th>工程量 / 待核对原因</th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+  </div>
+  <footer class="footer"><span id="status" class="status" aria-live="polite"></span></footer>
+</body>
+</html>

@@ -1,6 +1,6 @@
 id = "skp_tag_mapper"
 name = "SU 标签 ↔ 族映射器"
-version = "0.1.0"
+version = "0.4.0"
 api = 2
 description = "读取导入 SketchUp 构件的原生标签 (Tag)，支持自动识别与手动一一对应到墙、门、窗、柱、梁、板或自定义族类型。"
 main = "main.lua"

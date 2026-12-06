@@ -3,6 +3,7 @@ local openings = require("hosted_openings")
 local wall_segments = require("wall_segments")
 local measure = require("measure")
 local sizing = require("sizing")
+require("sync")
 
 local function extract_skp_tag(elem)
   local properties = elem.params.properties

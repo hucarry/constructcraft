@@ -40,3 +40,49 @@ size = "large"
 label = "合并门窗宿主墙"
 command = "merge_opening_hosts"
 tooltip = "保留洞口下墙与门窗，将同跨度的洞口上墙合入宿主"
+
+[[tabs.panels]]
+id = "live_link"
+label = "SU 联动"
+
+[[tabs.panels.items]]
+id = "sync_preview"
+kind = "button"
+size = "large"
+label = "预览更新"
+command = "sync_preview"
+
+[[tabs.panels.items]]
+id = "sync_apply"
+kind = "button"
+size = "large"
+label = "应用更新"
+command = "sync_apply"
+
+[[tabs.panels.items]]
+id = "sync_auto_start"
+kind = "button"
+size = "large"
+label = "开启自动接收"
+command = "sync_auto_start"
+
+[[tabs.panels.items]]
+id = "sync_auto_stop"
+kind = "button"
+size = "large"
+label = "关闭自动接收"
+command = "sync_auto_stop"
+
+[[tabs.panels.items]]
+id = "sync_reference"
+kind = "button"
+size = "large"
+label = "导出 SU 参考模型"
+command = "sync_reference"
+
+[[tabs.panels.items]]
+id = "finish_quantities"
+kind = "button"
+size = "large"
+label = "装修工程量"
+command = "finish_quantities"

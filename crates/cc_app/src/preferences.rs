@@ -430,6 +430,11 @@ pub fn load_language(get: impl Fn(&str) -> Option<String>, language: Option<Lang
 /// Restore every other stored preference into `state` at startup (`zoom`: see [`Preferences::read`]).
 pub fn load(state: &mut AppState, get: impl Fn(&str) -> Option<String>, zoom: f32) {
     state.prefs = Preferences::read(&get, zoom);
+    state.plugins.input_paths = get("plugin_input_paths")
+        .filter(|s| s.len() <= 1024 * 1024)
+        .and_then(|s| serde_json::from_str::<Vec<(String, String)>>(&s).ok())
+        .unwrap_or_default();
+    state.plugins.input_paths.truncate(MAX_RECENT);
     state.ribbon_collapsed = state.prefs.ribbon_collapsed;
     state.recent = get(RECENT_KEY).map(|v| path_lines(&v, state.prefs.recent_count)).unwrap_or_default();
     state.recent_components =
@@ -442,6 +447,9 @@ pub fn load(state: &mut AppState, get: impl Fn(&str) -> Option<String>, zoom: f3
 pub fn save(state: &AppState, mut set: impl FnMut(&str, String)) {
     set(LANGUAGE_KEY, crate::i18n::language().code().to_string());
     state.prefs.write(&mut set);
+    if let Ok(paths) = serde_json::to_string(&state.plugins.input_paths) {
+        set("plugin_input_paths", paths);
+    }
     let recent: Vec<PathBuf> = state.recent.iter().take(state.prefs.recent_count).cloned().collect();
     set(RECENT_KEY, join_paths(&recent));
     let components: Vec<PathBuf> = state.recent_components.iter().take(state.prefs.recent_count).cloned().collect();

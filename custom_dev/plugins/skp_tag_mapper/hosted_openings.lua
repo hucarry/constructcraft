@@ -54,9 +54,9 @@ function M.appearance(c,task)
   local cos=math.cos(angle)*h.ux+math.sin(angle)*h.uy
   local sin=math.sin(angle)*h.ux-math.cos(angle)*h.uy
   local depth=(frame.x-h.x)*(-h.uy)+(frame.y-h.y)*h.ux
-  local key=string.format("mesh/%s/%d/%.8f/%.8f/%.8f",task.cat,e.type.id,cos,sin,depth)
+  local key=string.format("mesh/%s/%s/%.8f/%.8f/%.8f",task.cat,e.type.id,cos,sin,depth)
   if c.plans[key] then return c.plans[key] end
-  local def=ccad.run("type_get",{type=e.type.id}).params.def
+  local def=task.definition and ccad.json.decode(ccad.json.encode(task.definition)) or ccad.run("type_get",{type=e.type.id}).params.def
   for _,item in ipairs(def.items) do
     local mesh=item.shape.Mesh
     if not mesh then return {reason="此构件含无法转换为宿主坐标的非网格零件"} end

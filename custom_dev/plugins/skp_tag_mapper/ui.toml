@@ -13,3 +13,10 @@ title = "项目标高对齐"
 entry = "ui/levels.html"
 width = 820
 height = 640
+
+[[panels]]
+command = "finish_quantities"
+title = "装修工程量"
+entry = "ui/finishes.html"
+width = 780
+height = 560

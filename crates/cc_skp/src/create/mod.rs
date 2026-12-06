@@ -1575,6 +1575,19 @@ impl SkpBuilder {
         Ok(out)
     }
 
+    /// Produce a standalone reference with a fresh document GUID. SketchUp refuses to insert
+    /// a reference whose document GUID matches the active model (including another export).
+    pub fn reference_bytes(&mut self) -> Result<Vec<u8>, SkpWriteError> {
+        let mut bytes = self.to_bytes()?;
+        // The v17 scaffold stores this GUID in Windows GUID byte order.
+        let mut guid = self.ids.guid();
+        guid[..4].reverse();
+        guid[4..6].reverse();
+        guid[6..8].reverse();
+        bytes.get_mut(52..68).ok_or_else(|| SkpWriteError::new("missing document GUID"))?.copy_from_slice(&guid);
+        Ok(bytes)
+    }
+
     /// Write the finished file to `path`.
     pub fn save(&mut self, path: impl AsRef<Path>) -> Result<(), SkpWriteError> {
         let bytes = self.to_bytes()?;

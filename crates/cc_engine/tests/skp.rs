@@ -105,6 +105,27 @@ fn close(a: f64, b: f64) -> bool {
 }
 
 #[test]
+fn skp_export_preserves_wall_size_groups_and_previous_file_on_error() {
+    let path = scratch("reference.skp");
+    let mut s = Session::default();
+    run(&mut s, "wall_create", json!({"start":[0,0],"end":[5,0],"height":2.8}));
+    let out = run(&mut s, "skp_export", json!({"path":path}));
+    assert_eq!(out["elements"], 1);
+    let first = std::fs::read(&path).unwrap();
+    run(&mut s, "skp_export", json!({"path":path}));
+    let bytes = std::fs::read(&path).unwrap();
+    assert_ne!(first[52..68], bytes[52..68], "independent references need distinct document GUIDs");
+    let mut imported = Session::default();
+    let out = run(&mut imported, "skp_import", json!({"path":path}));
+    let id = out["elements"][0].as_u64().unwrap();
+    let (ty, _) = component(&imported, id);
+    let (lo, hi, volume, _) = mesh_of(&imported, ty);
+    assert!(close(hi[0] - lo[0], 5.0) && close(hi[2] - lo[2], 2.8) && volume.abs() > 0.1);
+    assert!(s.execute("skp_export", json!({"path":path,"view":"missing view"})).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+}
+
+#[test]
 fn skp_model_becomes_components() {
     let path = scratch("sample.skp");
     sample(&path);

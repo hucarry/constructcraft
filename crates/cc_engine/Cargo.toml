@@ -28,6 +28,7 @@ serde_json.workspace = true
 serde_ignored.workspace = true
 schemars.workspace = true
 sys-locale.workspace = true
+tempfile = "3"
 
 [features]
 # Revit import (`rvt_import`), off by default: the .rvt reader is a

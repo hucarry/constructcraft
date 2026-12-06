@@ -3509,6 +3509,68 @@ fn form_field(state: &AppState, name: &str) -> crate::plugin_form::Field {
     form.fields().iter().find(|f| f.name == name).cloned().expect("the field")
 }
 
+#[test]
+fn plugin_form_remembers_sync_input_after_preview_and_restart() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../custom_dev/plugins");
+    let mut state = state_with_plugins(root.clone());
+    let dir = form_plugins_folder("sync-path");
+    let file = dir.join("selection.ccsync");
+    std::fs::write(&file, r#"{"version":1,"units":"m","model":"sample","revision":1,"items":[],"removed":[]}"#)
+        .unwrap();
+    let mut prefill = serde_json::Map::new();
+    prefill.insert("path".into(), serde_json::json!(file));
+    crate::plugin_form::open_prefilled(&mut state, "skp_tag_mapper__sync_preview", prefill);
+    crate::plugin_form::run_open(&mut state);
+    assert_eq!(state.plugins.input_paths.len(), 1);
+    let mut saved = std::collections::HashMap::new();
+    crate::preferences::save(&state, |k, v| {
+        saved.insert(k.to_owned(), v);
+    });
+    let mut reopened = state_with_plugins(root);
+    reopened.session.doc.project.info.uid = state.project().info.uid;
+    crate::preferences::load(&mut reopened, |k| saved.get(k).cloned(), 1.0);
+    crate::plugin_form::open(&mut reopened, "skp_tag_mapper__sync_apply");
+    assert_eq!(form_field(&reopened, "path").texts[0], file.to_str().unwrap());
+    reopened.session.doc.project.info.uid = cc_core::Uid::generate();
+    crate::plugin_form::open(&mut reopened, "skp_tag_mapper__sync_apply");
+    assert!(form_field(&reopened, "path").texts[0].is_empty());
+}
+
+#[test]
+fn su_auto_link_polls_updates_and_pauses_on_conflict() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../custom_dev/plugins");
+    let mut state = state_with_plugins(root);
+    let dir = form_plugins_folder("su-auto");
+    let path = dir.join("live.ccsync");
+    let packet = |revision: u64, x: f64| {
+        serde_json::json!({
+        "version":1, "units":"m","model":"a","revision":revision,"removed":[],
+        "items":[{"kind":"wall","path":"52","tag":"A-WALL","name":"Wall","digest":format!("{revision:064x}"),
+        "position":[x,0,0],"rotation":0,"pieces":[{"vertices":[[0,0,0],[4,0,0],[4,0.2,0],[0,0.2,0],[0,0,3],[4,0,3],[4,0.2,3],[0,0.2,3]],
+        "faces":[[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]}]}]})
+    };
+    std::fs::write(&path, packet(1, 0.0).to_string()).unwrap();
+    let mut prefill = serde_json::Map::new();
+    prefill.insert("path".into(), serde_json::json!(path));
+    crate::plugin_form::open_prefilled(&mut state, "skp_tag_mapper__sync_auto_start", prefill);
+    crate::plugin_form::run_open(&mut state);
+    assert!(state.su_link.is_some());
+    let ids = state.session.execute("plugin_data_list", serde_json::json!({"plugin":"skp_tag_mapper"})).unwrap();
+    let id = ids["elements"][0].as_u64().unwrap();
+    let now = std::time::Instant::now();
+    std::fs::write(&path, packet(21, 0.3).to_string()).unwrap();
+    crate::su_link::poll_at(&mut state, now);
+    let elem = state.session.execute("element_get", serde_json::json!({"id":id})).unwrap();
+    assert!((elem["params"]["start"][0].as_f64().unwrap() - 0.3).abs() < 1e-8);
+    state.session.execute("element_set", serde_json::json!({"id":id,"params":{"height":2.7}})).unwrap();
+    std::fs::write(&path, packet(321, 0.6).to_string()).unwrap();
+    crate::su_link::poll_at(&mut state, now + std::time::Duration::from_secs(1));
+    assert!(state.su_link.is_none());
+    let elem = state.session.execute("element_get", serde_json::json!({"id":id})).unwrap();
+    assert!((elem["params"]["start"][0].as_f64().unwrap() - 0.3).abs() < 1e-8);
+    assert_eq!(elem["params"]["height"], 2.7);
+}
+
 /// *Plugin Commands* opens the example plugin's command in its form: the
 /// lengths typed, Run creates the room as one undo step and shows what it
 /// returned; Run Again goes back to the form with the values kept.

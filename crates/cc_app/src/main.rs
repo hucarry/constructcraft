@@ -96,6 +96,7 @@ mod snaps;
 mod stair_ui;
 mod state;
 mod steel_building_ui;
+mod su_link;
 mod sun_overlay;
 mod sun_ui;
 mod systems_dialog;

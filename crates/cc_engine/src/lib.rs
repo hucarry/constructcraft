@@ -34,6 +34,7 @@ pub mod rvt;
 pub mod script;
 mod session;
 pub mod skp;
+mod skp_export;
 
 pub mod commands;
 

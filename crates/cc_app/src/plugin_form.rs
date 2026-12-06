@@ -194,6 +194,8 @@ pub struct Field {
     pub maximum: Option<f64>,
     /// The schema's `default` (left out when its field cannot hold it).
     pub default: Option<Value>,
+    /// An opt-in key shared by related open-path fields from the same plugin.
+    remember_path: Option<String>,
     /// Set by the user (typed, picked, chosen, cleared): an optional field
     /// is sent only then.
     pub touched: bool,
@@ -227,6 +229,11 @@ impl Field {
             maximum: prop.get("maximum").and_then(Value::as_f64),
             kind,
             default,
+            remember_path: prop
+                .get("remember_path")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+                .map(str::to_owned),
             touched: false,
             value: None,
             texts: Default::default(),
@@ -818,6 +825,12 @@ pub fn open_prefilled(state: &mut AppState, command: &str, prefill: Map<String, 
     let fmt = Fmt::current();
     let mut fields = fields(&info.input_schema, &fmt);
     for field in &mut fields {
+        if let Some(key) = input_path_key(state, command, field)
+            && let Some((_, path)) = state.plugins.input_paths.iter().find(|(k, _)| *k == key)
+            && std::path::Path::new(path).is_file()
+        {
+            field.set_value(Value::String(path.clone()), &fmt);
+        }
         if let Some(v) = prefill.get(&field.name).filter(|v| fits(&field.kind, v)) {
             field.set_value(v.clone(), &fmt);
         }
@@ -861,6 +874,13 @@ pub fn open_prefilled(state: &mut AppState, command: &str, prefill: Map<String, 
     state.dialogs.plugin_form = Some(form);
 }
 
+fn input_path_key(state: &AppState, command: &str, field: &Field) -> Option<String> {
+    let Kind::Path { save: false, .. } = &field.kind else { return None };
+    let group = field.remember_path.as_deref()?;
+    let (plugin, _) = command.split_once("__")?;
+    Some(format!("{}/{plugin}/{group}", state.session.project().info.uid))
+}
+
 fn is_empty(v: &Value) -> bool {
     match v {
         Value::Null => true,
@@ -874,7 +894,27 @@ fn is_empty(v: &Value) -> bool {
 /// had nothing to show: the status bar says it is done). A command that
 /// waits for a program keeps the form, waiting.
 fn run(state: &mut AppState, form: &mut PluginForm, args: Value) -> bool {
+    let choices: Vec<_> = form
+        .fields
+        .iter()
+        .filter_map(|f| {
+            let key = input_path_key(state, &form.command, f)?;
+            let path = args.get(&f.name)?.as_str()?;
+            Some((key, path.to_owned()))
+        })
+        .collect();
+    let watch = crate::su_link::prepare(&form.command, &args);
     let result = state.session.execute(&form.command, args);
+    if let Ok(report) = &result {
+        crate::su_link::configure(state, &form.command, watch, report);
+    }
+    if result.is_ok() {
+        for (key, path) in choices {
+            state.plugins.input_paths.retain(|(k, _)| *k != key);
+            state.plugins.input_paths.insert(0, (key, path));
+        }
+        state.plugins.input_paths.truncate(50);
+    }
     let printed = state.session.take_extension_messages();
     crate::plugin_console::record(state, &printed);
     match result {

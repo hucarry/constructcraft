@@ -198,6 +198,7 @@ registry![
         io::GltfComponentLoad,
         io::IfcExport,
         io::GltfExport,
+        crate::skp_export::SkpExport,
         io::SheetExport,
         io::ViewExport,
         render::ViewRender,
